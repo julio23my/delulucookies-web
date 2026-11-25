@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { buildWhatsAppUrl } from '../data/cookiesData';
 
 export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
   return (
@@ -53,17 +54,17 @@ export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
             </div>
           </button>
 
-          <button
-            type="button"
+          <a
+            href={buildWhatsAppUrl()}
+            target="_blank"
+            rel="noopener noreferrer"
             className="linkhub-action-btn"
-            disabled
-            aria-disabled="true"
-            title="Próximamente!"
           >
             <div>
-              <span className="linkhub-btn-title">WhatsApp (Próximamente!)</span>
+              <span className="linkhub-btn-title">WhatsApp</span>
             </div>
-          </button>
+            <ArrowUpRight size={18} />
+          </a>
         </div>
 
         {/* Pie del Modal con iconos del mismo tamaño exacto */}
@@ -94,13 +95,13 @@ export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
               </svg>
             </a>
 
-            <button
-              type="button"
-              className="social-circle-link is-disabled"
-              disabled
-              aria-disabled="true"
-              aria-label="WhatsApp (Próximamente!)"
-              title="WhatsApp (Próximamente!)"
+            <a
+              href={buildWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="social-circle-link"
+              aria-label="WhatsApp"
+              title="WhatsApp"
             >
               <svg
                 width="18"
@@ -116,7 +117,7 @@ export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
                 <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
                 <path d="M9.5 9.5c.3 1.8 1.7 3.2 3.5 3.5" />
               </svg>
-            </button>
+            </a>
           </div>
         </footer>
       </section>
