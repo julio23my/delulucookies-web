@@ -6,7 +6,6 @@ import {
   ENV_CONFIG,
   BOX_DELULU_CONFIG,
   HOME_MENU_COOKIES,
-  buildWhatsAppUrl,
   // formatCookiePrice, // Comentado temporalmente junto al precio de Caja Delulu
   getStoreOpenStatus,
 } from './data/cookiesData';
@@ -390,13 +389,14 @@ export default function App() {
                   >
                     Crear pedido (Próximamente!)
                   </button>
-                  <a
-                    href={buildWhatsAppUrl()}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    disabled
+                    aria-disabled="true"
+                    title="Próximamente!"
                   >
-                    WhatsApp
-                  </a>
+                    WhatsApp (Próximamente!)
+                  </button>
                   <a
                     href="https://www.instagram.com/delulucookies.ve/"
                     target="_blank"
@@ -434,13 +434,13 @@ export default function App() {
             />
           </a>
           <p>
-            <a
-              href={buildWhatsAppUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
+            <span
+              className="footer-disabled-link"
+              aria-disabled="true"
+              title="Próximamente!"
             >
-              WhatsApp
-            </a>{' '}
+              WhatsApp (Próximamente!)
+            </span>{' '}
             ·{' '}
             <a
               href="https://www.instagram.com/delulucookies.ve/"
