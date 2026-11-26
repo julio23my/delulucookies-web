@@ -925,6 +925,16 @@ footer p {
   color: #fff;
 }
 
+.to-wrap .to-add:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.to-art:disabled {
+  cursor: default;
+}
+
 .to-bar {
   position: fixed;
   left: 0;

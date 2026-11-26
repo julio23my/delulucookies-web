@@ -10,6 +10,9 @@ import {
 
 const ALL_STORE_COOKIES = TAKEOUT_STORE_SECTIONS.flatMap((sec) => sec.tiles);
 
+// Deshabilita temporalmente la personalización/armado de Caja Delulu y el checkout
+const IS_BOX_CUSTOMIZATION_ENABLED = false;
+
 function summarizeBoxCookies(cookies) {
   const countsMap = {};
   cookies.forEach((c) => {
@@ -321,8 +324,16 @@ export default function DeluluTakeoutStore({
 
         {/* Tarjeta de estado Pickup / Delivery (.to-pickup) */}
         <section className="to-pickup">
-          <div className="to-k">Ordena ahora · Directo por WhatsApp</div>
-          <div className="to-big">Listo en aprox. 25 minutos</div>
+          <div className="to-k">
+            {IS_BOX_CUSTOMIZATION_ENABLED
+              ? 'Ordena ahora · Directo por WhatsApp'
+              : 'Catálogo de Galletas · Próximamente!'}
+          </div>
+          <div className="to-big">
+            {IS_BOX_CUSTOMIZATION_ENABLED
+              ? 'Listo en aprox. 25 minutos'
+              : 'Personalización de cajas próximamente'}
+          </div>
           <div className="to-small">
             Presentación única:{' '}
             <strong>
@@ -332,9 +343,10 @@ export default function DeluluTakeoutStore({
           </div>
         </section>
 
-        {storeStep === 'browse' ? (
+        {!IS_BOX_CUSTOMIZATION_ENABLED || storeStep === 'browse' ? (
           <>
             {/* Secciones dinámicas para cada Caja Delulu (Caja #1, Caja #2, etc. visibles en pantalla) */}
+            {IS_BOX_CUSTOMIZATION_ENABLED && (
             <div className="to-boxes-stack">
               {boxes.map((box, boxIdx) => {
                 const isThisBoxComplete =
@@ -431,6 +443,7 @@ export default function DeluluTakeoutStore({
                 );
               })}
             </div>
+            )}
 
             {/* Chips de navegación rápida .to-chips */}
             <nav className="to-chips" aria-label="Sections">
@@ -461,8 +474,16 @@ export default function DeluluTakeoutStore({
                           <button
                             type="button"
                             className="to-art"
-                            onClick={() => handleOpenItemSheet(item)}
-                            aria-label={`Armar Caja Delulu con ${item.name}`}
+                            disabled={!IS_BOX_CUSTOMIZATION_ENABLED}
+                            onClick={() =>
+                              IS_BOX_CUSTOMIZATION_ENABLED &&
+                              handleOpenItemSheet(item)
+                            }
+                            aria-label={
+                              IS_BOX_CUSTOMIZATION_ENABLED
+                                ? `Armar Caja Delulu con ${item.name}`
+                                : item.name
+                            }
                           >
                             <img
                               src={item.image}
@@ -474,7 +495,7 @@ export default function DeluluTakeoutStore({
                           </button>
                           <div className="to-line">
                             <span>{item.name}</span>
-                            {countInActive > 0 && (
+                            {IS_BOX_CUSTOMIZATION_ENABLED && countInActive > 0 && (
                               <span>
                                 {countInActive} en Caja #{currentBoxNumber}
                               </span>
@@ -485,12 +506,22 @@ export default function DeluluTakeoutStore({
                           <button
                             type="button"
                             className="to-add"
-                            disabled={isAllBoxesFull}
-                            onClick={() => handleAddCookieToActiveBox(item)}
+                            disabled={!IS_BOX_CUSTOMIZATION_ENABLED || isAllBoxesFull}
+                            onClick={() =>
+                              IS_BOX_CUSTOMIZATION_ENABLED &&
+                              handleAddCookieToActiveBox(item)
+                            }
+                            title={
+                              !IS_BOX_CUSTOMIZATION_ENABLED
+                                ? 'Próximamente!'
+                                : undefined
+                            }
                           >
-                            {isAllBoxesFull
-                              ? `Caja #${boxes.length} completa (4/4)`
-                              : `+ Añadir a Caja #${currentBoxNumber} (${currentActiveCount}/${BOX_DELULU_CONFIG.size})`}
+                            {!IS_BOX_CUSTOMIZATION_ENABLED
+                              ? 'Próximamente!'
+                              : isAllBoxesFull
+                                ? `Caja #${boxes.length} completa (4/4)`
+                                : `+ Añadir a Caja #${currentBoxNumber} (${currentActiveCount}/${BOX_DELULU_CONFIG.size})`}
                           </button>
                         </li>
                       );
@@ -707,7 +738,7 @@ export default function DeluluTakeoutStore({
       {/* Footer flotante (.to-bar):
           En 'browse' muestra los dos botones flotantes: "Cerrar pedido (X cajas)" y "Armar otra caja".
           En 'checkout' muestra el botón para enviar el pedido por WhatsApp. */}
-      {totalCompletedBoxesCount > 0 && (
+      {IS_BOX_CUSTOMIZATION_ENABLED && totalCompletedBoxesCount > 0 && (
         <div className="to-bar">
           {storeStep === 'browse' ? (
             <div className="to-bar-floating-pair">
@@ -754,7 +785,7 @@ export default function DeluluTakeoutStore({
       )}
 
       {/* Modal / Bottom Sheet para elegir los 4 sabores de la Caja Delulu activa */}
-      {activeSheetItem && activeBox && (
+      {IS_BOX_CUSTOMIZATION_ENABLED && activeSheetItem && activeBox && (
         <div
           className="to-shade"
           onClick={() => setActiveSheetItem(null)}

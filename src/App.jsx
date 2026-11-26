@@ -189,11 +189,12 @@ export default function App() {
           <button
             type="button"
             className="order"
-            disabled
-            aria-disabled="true"
-            title="Próximamente!"
+            onClick={() => {
+              trackEvent('click_open_store', { source: 'navbar' });
+              handleOpenStore();
+            }}
           >
-            <span className="ot">Crear pedido (Próximamente!)</span>
+            <span className="ot">Crear pedido</span>
           </button>
         </nav>
       </div>
@@ -393,11 +394,12 @@ export default function App() {
                 <div className="acts">
                   <button
                     type="button"
-                    disabled
-                    aria-disabled="true"
-                    title="Próximamente!"
+                    onClick={() => {
+                      trackEvent('click_open_store', { source: 'visit' });
+                      handleOpenStore();
+                    }}
                   >
-                    Crear pedido (Próximamente!)
+                    Crear pedido
                   </button>
                   <button
                     type="button"

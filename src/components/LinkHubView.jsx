@@ -48,18 +48,20 @@ export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
           </div>
         </div>
 
-        {/* Pila de Botones de Redirección (Crear pedido y WhatsApp deshabilitados con Próximamente!) */}
+        {/* Pila de Botones de Redirección (Tienda habilitada; WhatsApp deshabilitado) */}
         <div className="linkhub-links-stack">
           <button
             type="button"
             className="linkhub-action-btn"
-            disabled
-            aria-disabled="true"
-            title="Próximamente!"
+            onClick={() => {
+              trackEvent('click_open_store', { source: 'linkhub' });
+              onOpenStore();
+            }}
           >
             <div>
-              <span className="linkhub-btn-title">Crear pedido (Próximamente!)</span>
+              <span className="linkhub-btn-title">Crear pedido</span>
             </div>
+            <ArrowUpRight size={18} />
           </button>
 
           <button
