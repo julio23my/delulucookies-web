@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import DeluluTakeoutStore from './components/DeluluTakeoutStore';
 import LinkHubView from './components/LinkHubView';
 import IngredientsSection from './components/IngredientsSection';
+import { trackPageView, trackEvent } from './lib/analytics';
 import {
   ENV_CONFIG,
   BOX_DELULU_CONFIG,
@@ -34,6 +35,7 @@ export default function App() {
 
   // Asegurar que el video esté siempre en loop, sin sonido (mute) y en slow motion (65%)
   useEffect(() => {
+    trackPageView(viewMode);
     const vid = videoRef.current;
     if (vid) {
       vid.defaultMuted = true;
@@ -91,9 +93,11 @@ export default function App() {
       if (vid.paused) {
         vid.play();
         setIsVideoPaused(false);
+        trackEvent('toggle_video', { action: 'play' });
       } else {
         vid.pause();
         setIsVideoPaused(true);
+        trackEvent('toggle_video', { action: 'pause' });
       }
       return;
     }
@@ -167,10 +171,10 @@ export default function App() {
           </a>
 
           <div className="links">
-            <a href="#story">historia</a>
-            <a href="#menu">menú</a>
-            <a href="#ingredientes">ingredientes</a>
-            <a href="#visit">whatsapp</a>
+            <a href="#story" onClick={() => trackEvent('click_nav_link', { section: 'historia' })}>historia</a>
+            <a href="#menu" onClick={() => trackEvent('click_nav_link', { section: 'menu' })}>menú</a>
+            <a href="#ingredientes" onClick={() => trackEvent('click_nav_link', { section: 'ingredientes' })}>ingredientes</a>
+            <a href="#visit" onClick={() => trackEvent('click_nav_link', { section: 'whatsapp' })}>whatsapp</a>
           </div>
 
           <div
@@ -301,7 +305,10 @@ export default function App() {
                     type="button"
                     role="tab"
                     aria-selected={currencyMode === 'USD'}
-                    onClick={() => setCurrencyMode('USD')}
+                    onClick={() => {
+                      setCurrencyMode('USD');
+                      trackEvent('toggle_currency', { currency: 'USD' });
+                    }}
                   >
                     $ USD
                   </button>
@@ -309,7 +316,10 @@ export default function App() {
                     type="button"
                     role="tab"
                     aria-selected={currencyMode === 'VES'}
-                    onClick={() => setCurrencyMode('VES')}
+                    onClick={() => {
+                      setCurrencyMode('VES');
+                      trackEvent('toggle_currency', { currency: 'VES' });
+                    }}
                   >
                     Bs. BCV
                   </button>
@@ -401,6 +411,7 @@ export default function App() {
                     href="https://www.instagram.com/delulucookies.ve/"
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() => trackEvent('click_instagram', { location: 'visit' })}
                   >
                     @delulucookies.ve
                   </a>
@@ -446,6 +457,7 @@ export default function App() {
               href="https://www.instagram.com/delulucookies.ve/"
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => trackEvent('click_instagram', { location: 'footer' })}
             >
               @delulucookies.ve
             </a>

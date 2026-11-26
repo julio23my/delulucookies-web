@@ -1,5 +1,6 @@
 import React from 'react';
 import { ArrowUpRight } from 'lucide-react';
+import { trackEvent } from '../lib/analytics';
 
 export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
   return (
@@ -22,10 +23,18 @@ export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
         {/* Banner destacado que lleva al Sitio Web y Menú */}
         <div
           className="linkhub-featured-banner"
-          onClick={() => onEnterMainSite('top')}
+          onClick={() => {
+            trackEvent('click_enter_site', { source: 'linkhub_banner' });
+            onEnterMainSite('top');
+          }}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => e.key === 'Enter' && onEnterMainSite('top')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              trackEvent('click_enter_site', { source: 'linkhub_banner' });
+              onEnterMainSite('top');
+            }
+          }}
         >
           <img
             src="/images/delulu-nosotros-1.JPG"
@@ -76,6 +85,7 @@ export default function LinkHubView({ onEnterMainSite, onOpenStore }) {
               className="social-circle-link"
               aria-label="Instagram @delulucookies.ve"
               title="@delulucookies.ve"
+              onClick={() => trackEvent('click_instagram', { location: 'linkhub' })}
             >
               <svg
                 width="18"
