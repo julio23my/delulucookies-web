@@ -489,6 +489,17 @@ h2 {
   display: none;
 }
 
+.cat-sub {
+  margin: -8px 0 18px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-align: center;
+}
+
 .item {
   margin-bottom: 18px;
   cursor: default;

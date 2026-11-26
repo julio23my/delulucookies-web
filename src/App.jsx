@@ -7,7 +7,8 @@ import {
   ENV_CONFIG,
   BOX_DELULU_CONFIG,
   HOME_MENU_COOKIES,
-  // formatCookiePrice, // Comentado temporalmente junto al precio de Caja Delulu
+  buildWhatsAppUrl,
+  formatCookiePrice,
   getStoreOpenStatus,
 } from './data/cookiesData';
 
@@ -335,12 +336,12 @@ export default function App() {
                     <h3 className="cat">
                       <span>{sec.title}</span>
                     </h3>
+                    {sec.subtitle && <p className="cat-sub">{sec.subtitle}</p>}
 
                     {sec.items.map((item) => (
                       <div key={item.id} className="item">
                         <div className="row">
                           <span className="nm">{item.name}</span>
-                          {/* Precio de la Caja Delulu comentado temporalmente:
                           {item.showPrice && (
                             <span className="pr">
                               {formatCookiePrice(
@@ -350,7 +351,6 @@ export default function App() {
                               )}
                             </span>
                           )}
-                          */}
                         </div>
                         {item.desc && <p className="dsc">{item.desc}</p>}
                       </div>
@@ -401,14 +401,14 @@ export default function App() {
                   >
                     Crear pedido
                   </button>
-                  <button
-                    type="button"
-                    disabled
-                    aria-disabled="true"
-                    title="Próximamente!"
+                  <a
+                    href={buildWhatsAppUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => trackEvent('click_whatsapp', { location: 'visit' })}
                   >
-                    WhatsApp (Próximamente!)
-                  </button>
+                    WhatsApp
+                  </a>
                   <a
                     href="https://www.instagram.com/delulucookies.ve/"
                     target="_blank"
@@ -447,13 +447,14 @@ export default function App() {
             />
           </a>
           <p>
-            <span
-              className="footer-disabled-link"
-              aria-disabled="true"
-              title="Próximamente!"
+            <a
+              href={buildWhatsAppUrl()}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => trackEvent('click_whatsapp', { location: 'footer' })}
             >
-              WhatsApp (Próximamente!)
-            </span>{' '}
+              WhatsApp
+            </a>{' '}
             ·{' '}
             <a
               href="https://www.instagram.com/delulucookies.ve/"

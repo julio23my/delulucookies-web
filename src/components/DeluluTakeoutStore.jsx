@@ -10,8 +10,8 @@ import {
 
 const ALL_STORE_COOKIES = TAKEOUT_STORE_SECTIONS.flatMap((sec) => sec.tiles);
 
-// Deshabilita temporalmente la personalización/armado de Caja Delulu y el checkout
-const IS_BOX_CUSTOMIZATION_ENABLED = false;
+// Personalización/armado de Caja Delulu y checkout habilitados
+const IS_BOX_CUSTOMIZATION_ENABLED = true;
 
 function summarizeBoxCookies(cookies) {
   const countsMap = {};
@@ -630,11 +630,11 @@ export default function DeluluTakeoutStore({
                 </button>
                 <button
                   type="button"
-                  aria-pressed={whenMode === 'Programar hora (11 am - 6 pm)'}
-                  onClick={() => setWhenMode('Programar hora (11 am - 6 pm)')}
+                  aria-pressed={whenMode === 'Programar hora (1:00 pm - 7:00 pm)'}
+                  onClick={() => setWhenMode('Programar hora (1:00 pm - 7:00 pm)')}
                 >
                   <b>Programar hora</b>
-                  <span>11 am - 6 pm</span>
+                  <span>1:00 pm - 7:00 pm</span>
                 </button>
               </div>
             </div>

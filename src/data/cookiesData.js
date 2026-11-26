@@ -28,10 +28,10 @@ export const ENV_CONFIG = {
 // Configuración única de Caja Delulu (4 galletas variadas a escoger)
 export const BOX_DELULU_CONFIG = {
   id: 'caja-delulu',
-  name: 'Caja Delulu (Próximamente!)',
+  name: 'Caja Delulu',
   desc: 'Caja de 4 galletas a escoger del menú ¡Ármala tú mismo!',
   size: 4,
-  priceUsd: 15,
+  priceUsd: 14,
 };
 
 /**
@@ -75,7 +75,7 @@ export function buildWhatsAppUrl(customMessage) {
 }
 
 /**
- * Evalúa si la tienda está Abierta (abierto) o Cerrada (cerrado) en horario 11 am - 6 pm (Venezuela UTC-4)
+ * Evalúa si la tienda está Abierta (abierto) o Cerrada (cerrado) en horario 1:00 PM - 7:00 PM (Venezuela UTC-4)
  */
 export function getStoreOpenStatus() {
   try {
@@ -87,22 +87,21 @@ export function getStoreOpenStatus() {
     const day = caracasDate.getDay();
     const hour = caracasDate.getHours();
 
-    const isOpen = hour >= 11 && hour < 18 && day !== 1;
+    const isOpen = hour >= 13 && hour < 19 && day !== 1;
     return {
       isOpen,
-      label: isOpen ? 'abierto 11 am - 6 pm' : 'cerrado · 11 am - 6 pm',
+      label: isOpen ? 'abierto 1:00 pm - 7:00 pm' : 'cerrado · 1:00 pm - 7:00 pm',
     };
   } catch {
     return {
       isOpen: true,
-      label: 'abierto 11 am - 6 pm',
+      label: 'abierto 1:00 pm - 7:00 pm',
     };
   }
 }
 
 // ============================================================================
 // DATOS DEL MENÚ PRINCIPAL (#menu en la Home de delulucookies)
-// Sin precios individuales en cada galleta; 3ra sección "Presentación" con Caja Delulu ($15)
 // ============================================================================
 export const HOME_MENU_COOKIES = {
   blurb: 'Galletas estilo New York: gorditas y absolutamente deliciosas…',
@@ -111,8 +110,8 @@ export const HOME_MENU_COOKIES = {
       title: 'Galletas Clásicas',
       items: [
         {
-          id: 'choco-chip',
-          name: 'Choco Chip',
+          id: 'choco-chip-golden',
+          name: 'Choco Chip Golden',
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.',
         },
@@ -123,10 +122,10 @@ export const HOME_MENU_COOKIES = {
           desc: 'Galleta de canela, jengibre, nuez moscada, chips de chocolate blanco, y sal marina.',
         },
         {
-          id: 'cookies-and-cream',
-          name: 'Cookies & Cream',
+          id: 'oreo',
+          name: 'Oreo',
           image: '/images/cookie-classic.jpg',
-          desc: 'Galleta de vainilla y Oreo, chips de chocolate, y chips de chocolate blanco.',
+          desc: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.',
         },
       ],
     },
@@ -134,57 +133,84 @@ export const HOME_MENU_COOKIES = {
       title: 'Galletas Rellenas',
       items: [
         {
+          id: 'lotus',
+          name: 'Lotus',
+          image: '/images/cookie-classic.jpg',
+          desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal marina.',
+        },
+        {
           id: 'choco-mani',
           name: 'Choco Maní',
           image: '/images/hero-cookies.jpg',
-          desc: 'Galleta de chocolate, chips de chocolate, rellena de mantequilla de maní, y sal marina.',
+          desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.',
+        },
+        {
+          id: 'choco-chip-nutella',
+          name: 'Choco Chip Nutella',
+          image: '/images/cookie-classic.jpg',
+          desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.',
+        },
+      ],
+    },
+    {
+      title: 'Ediciones Especiales',
+      items: [
+        {
+          id: 'cruasan-de-almendras',
+          name: 'Cruasán de Almendras',
+          image: '/images/cookie-box.jpg',
+          desc: 'Galleta de almendra, notas de amaretto, rellena de frangipane, y almendras fileteadas.',
         },
         {
           id: 'pistacho',
           name: 'Pistacho',
           image: '/images/cookie-pistachio.jpg',
-          desc: 'Galleta de vainilla, chips de chocolate blanco, pistacho, relleno de crema de pistacho, y sal marina.',
+          desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de pistacho, y sal marina.',
         },
         {
-          id: 'choco-avellana',
-          name: 'Choco Avellana',
+          id: 'choco-lotus',
+          name: 'Choco Lotus',
+          image: '/images/hero-cookies.jpg',
+          desc: 'Galleta de chocolate, chips de chocolate, chips de chocolate blanco, rellena de crema de galletas, y sal marina.',
+        },
+        {
+          id: 'red-velvet',
+          name: 'Red Velvet',
           image: '/images/cookie-classic.jpg',
-          desc: 'Galleta de chips de chocolate, rellena de crema de avellanas, y sal marina.',
-        },
-      ],
-    },
-    {
-      title: 'Ediciones Limitadas',
-      items: [
-        {
-          id: 'almendras',
-          name: 'Almendras',
-          image: '/images/cookie-box.jpg',
-          desc: 'Galleta de almendras, rellena de suave frangipane, y almendras fileteadas.',
-        },
-        {
-          id: 'lotus',
-          name: 'Lotus',
-          image: '/images/cookie-classic.jpg',
-          desc: 'Galleta de vainilla, chips de chocolate blanco, relleno de crema Lotus Biscoff, y sal marina.',
+          desc: 'Galleta red velvet, chips de chocolate blanco, rellena de crema, y sal marina.',
         },
         {
           id: 'chocolate-dubai',
           name: 'Chocolate Dubai',
           image: '/images/hero-cookies.jpg',
-          desc: 'Galleta de chocolate, chips de chocolate, relleno de pistacho con kadaif, y sal marina.',
+          desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y sal marina.',
         },
       ],
     },
     {
-      title: 'Presentación',
+      title: 'Presentaciones',
+      subtitle: 'Mes de Diciembre',
       items: [
         {
-          id: 'caja-delulu',
-          name: 'Caja Delulu (Próximamente!)',
-          desc: 'Caja de 4 galletas a escoger del menú ¡Ármala tú mismo!',
-          priceUsd: 15,
-          // showPrice: true, // Precio de la Caja Delulu comentado temporalmente
+          id: 'caja-navidena',
+          name: 'Caja Navideña',
+          desc: '4 galletas: Gingerbread, Lotus, Choco Chip Nutella y Edición especial de la semana.',
+          priceUsd: 14,
+          showPrice: true,
+        },
+        {
+          id: 'caja-nueva-york',
+          name: 'Caja Nueva York',
+          desc: '4 galletas: Choco Chip Golden, Oreo, Choco Maní y Edición especial de la semana.',
+          priceUsd: 14,
+          showPrice: true,
+        },
+        {
+          id: 'caja-especial',
+          name: 'Caja Especial',
+          desc: '6 cake pops: ponqué de Butter Vainilla y cubierta de chocolate.',
+          priceUsd: 10,
+          showPrice: true,
         },
       ],
     },
@@ -221,30 +247,30 @@ export const LINKHUB_FEATURED_COOKIES = [
 // LISTA DE INGREDIENTES ("Los favoritos" — Inspiración Lavoratti)
 // ============================================================================
 export const INGREDIENTS_LIST = [
-  { id: 'beurre-noisette', name: 'beurre noisette' },
-  { id: 'sal-marina', name: 'sal marina' },
-  { id: 'vainilla', name: 'vainilla' },
-  { id: 'caramelo-salado', name: 'caramelo salado' },
-  { id: 'frangipane', name: 'frangipane' },
-  { id: 'almendras', name: 'almendras' },
-  { id: 'pistacho', name: 'pistacho' },
-  { id: 'avellana', name: 'avellana' },
   { id: 'chocolate', name: 'chocolate' },
   { id: 'chocolate-blanco', name: 'chocolate blanco' },
   { id: 'cacao-100', name: 'cacao 100%' },
+  { id: 'beurre-noisette', name: 'beurre noisette' },
+  { id: 'vainilla', name: 'vainilla' },
+  { id: 'caramelo-salado', name: 'caramelo salado' },
+  { id: 'sal-marina', name: 'sal marina' },
+  { id: 'almendras', name: 'almendras' },
+  { id: 'frangipane', name: 'frangipane' },
+  { id: 'avellana', name: 'avellana' },
+  { id: 'pistacho', name: 'pistacho' },
+  { id: 'mani', name: 'maní' },
   { id: 'azucar-morena', name: 'azúcar morena' },
+  { id: 'mantequilla', name: 'mantequilla' },
+  { id: 'lotus-biscoff', name: 'lotus biscoff' },
+  { id: 'gingerbread', name: 'gingerbread' },
   { id: 'canela', name: 'canela' },
   { id: 'jengibre', name: 'jengibre' },
   { id: 'nuez-moscada', name: 'nuez moscada' },
-  { id: 'gingerbread', name: 'gingerbread' },
   { id: 'amaretto', name: 'amaretto' },
-  { id: 'mantequilla', name: 'mantequilla' },
-  { id: 'lotus-biscoff', name: 'lotus biscoff' },
-  { id: 'mani', name: 'maní' },
 ];
 
 // ============================================================================
-// DATOS DE LA TIENDA / CREA TU PEDIDO (Caja Delulu de 4 galletas variadas a $15)
+// DATOS DE LA TIENDA / CREA TU PEDIDO (Caja Delulu de 4 galletas variadas)
 // ============================================================================
 export const TAKEOUT_STORE_SECTIONS = [
   {
@@ -253,8 +279,8 @@ export const TAKEOUT_STORE_SECTIONS = [
     kind: 'cookies',
     tiles: [
       {
-        id: 'choco-chip',
-        name: 'Choco Chip',
+        id: 'choco-chip-golden',
+        name: 'Choco Chip Golden',
         image: '/images/cookie-classic.jpg',
         desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.',
       },
@@ -265,10 +291,10 @@ export const TAKEOUT_STORE_SECTIONS = [
         desc: 'Galleta de canela, jengibre, nuez moscada, chips de chocolate blanco, y sal marina.',
       },
       {
-        id: 'cookies-and-cream',
-        name: 'Cookies & Cream',
+        id: 'oreo',
+        name: 'Oreo',
         image: '/images/cookie-classic.jpg',
-        desc: 'Galleta de vainilla y Oreo, chips de chocolate, y chips de chocolate blanco.',
+        desc: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.',
       },
     ],
     rows: [],
@@ -279,48 +305,60 @@ export const TAKEOUT_STORE_SECTIONS = [
     kind: 'cookies',
     tiles: [
       {
+        id: 'lotus',
+        name: 'Lotus',
+        image: '/images/cookie-classic.jpg',
+        desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal marina.',
+      },
+      {
         id: 'choco-mani',
         name: 'Choco Maní',
         image: '/images/hero-cookies.jpg',
-        desc: 'Galleta de chocolate, chips de chocolate, rellena de mantequilla de maní, y sal marina.',
+        desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.',
       },
       {
-        id: 'pistacho',
-        name: 'Pistacho',
-        image: '/images/cookie-pistachio.jpg',
-        desc: 'Galleta de vainilla, chips de chocolate blanco, pistacho, relleno de crema de pistacho, y sal marina.',
-      },
-      {
-        id: 'choco-avellana',
-        name: 'Choco Avellana',
+        id: 'choco-chip-nutella',
+        name: 'Choco Chip Nutella',
         image: '/images/cookie-classic.jpg',
-        desc: 'Galleta de chips de chocolate, rellena de crema de avellanas, y sal marina.',
+        desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.',
       },
     ],
     rows: [],
   },
   {
-    id: 'ediciones-limitadas',
-    title: 'Ediciones Limitadas',
+    id: 'ediciones-especiales',
+    title: 'Ediciones Especiales',
     kind: 'cookies',
     tiles: [
       {
-        id: 'almendras',
-        name: 'Almendras',
+        id: 'cruasan-de-almendras',
+        name: 'Cruasán de Almendras',
         image: '/images/cookie-box.jpg',
-        desc: 'Galleta de almendras, rellena de suave frangipane, y almendras fileteadas.',
+        desc: 'Galleta de almendra, notas de amaretto, rellena de frangipane, y almendras fileteadas.',
       },
       {
-        id: 'lotus',
-        name: 'Lotus',
+        id: 'pistacho',
+        name: 'Pistacho',
+        image: '/images/cookie-pistachio.jpg',
+        desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de pistacho, y sal marina.',
+      },
+      {
+        id: 'choco-lotus',
+        name: 'Choco Lotus',
+        image: '/images/hero-cookies.jpg',
+        desc: 'Galleta de chocolate, chips de chocolate, chips de chocolate blanco, rellena de crema de galletas, y sal marina.',
+      },
+      {
+        id: 'red-velvet',
+        name: 'Red Velvet',
         image: '/images/cookie-classic.jpg',
-        desc: 'Galleta de vainilla, chips de chocolate blanco, relleno de crema Lotus Biscoff, y sal marina.',
+        desc: 'Galleta red velvet, chips de chocolate blanco, rellena de crema, y sal marina.',
       },
       {
         id: 'chocolate-dubai',
         name: 'Chocolate Dubai',
         image: '/images/hero-cookies.jpg',
-        desc: 'Galleta de chocolate, chips de chocolate, relleno de pistacho con kadaif, y sal marina.',
+        desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y sal marina.',
       },
     ],
     rows: [],
