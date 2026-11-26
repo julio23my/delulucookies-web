@@ -538,17 +538,16 @@ export default function DeluluTakeoutStore({
             </div>
             )}
 
-            {/* Chips de navegación rápida .to-chips */}
-            <nav className="to-chips" aria-label="Sections">
-              {!IS_BOX_CUSTOMIZATION_ENABLED && (
-                <a href="#store-presentaciones">Presentaciones</a>
-              )}
-              {TAKEOUT_STORE_SECTIONS.map((sec) => (
-                <a key={sec.id} href={`#store-${sec.id}`}>
-                  {sec.title}
-                </a>
-              ))}
-            </nav>
+            {/* Chips de navegación rápida .to-chips (solo cuando hay múltiples secciones de customización) */}
+            {IS_BOX_CUSTOMIZATION_ENABLED && (
+              <nav className="to-chips" aria-label="Sections">
+                {TAKEOUT_STORE_SECTIONS.map((sec) => (
+                  <a key={sec.id} href={`#store-${sec.id}`}>
+                    {sec.title}
+                  </a>
+                ))}
+              </nav>
+            )}
 
             {/* Presentaciones pre-armadas con precio (Diciembre) */}
             {!IS_BOX_CUSTOMIZATION_ENABLED && (
@@ -620,8 +619,9 @@ export default function DeluluTakeoutStore({
               </section>
             )}
 
-            {/* Secciones de sabores del menú (solo lectura cuando customización está deshabilitada) */}
-            {TAKEOUT_STORE_SECTIONS.map((sec) => (
+            {/* Secciones de sabores del menú (solo visibles cuando la customización está habilitada) */}
+            {IS_BOX_CUSTOMIZATION_ENABLED &&
+              TAKEOUT_STORE_SECTIONS.map((sec) => (
               <section key={sec.id} id={`store-${sec.id}`} className="to-sec">
                 <h2>{sec.title}</h2>
 
