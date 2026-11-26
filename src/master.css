@@ -500,6 +500,27 @@ h2 {
   text-align: center;
 }
 
+.weekly-edition-wrap {
+  display: flex;
+  justify-content: center;
+  margin: -10px 0 22px;
+}
+
+.weekly-edition-badge {
+  display: inline-block;
+  padding: 7px 16px;
+  border-radius: 99px;
+  border: 1px solid var(--pink);
+  background: var(--cream);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent);
+  text-align: center;
+}
+
 .item {
   margin-bottom: 18px;
   cursor: default;
@@ -885,13 +906,15 @@ footer p {
   gap: 8px;
 }
 
-.to-art img {
+.to-art img,
+.to-art-svg {
   width: 100%;
   height: auto;
   aspect-ratio: 1;
   object-fit: cover;
   border-radius: 14px;
   border: 1px solid var(--pink);
+  background: var(--cream);
   display: block;
 }
 

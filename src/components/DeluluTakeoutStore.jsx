@@ -2,12 +2,14 @@ import React, { useState } from 'react';
 import {
   ENV_CONFIG,
   BOX_DELULU_CONFIG,
+  WEEKLY_EDITION_LABEL,
   TAKEOUT_PRESENTACIONES,
   TAKEOUT_STORE_SECTIONS,
   buildWhatsAppUrl,
   formatCookiePrice,
   formatDualPrice,
 } from '../data/cookiesData';
+import StoreArtwork from './StoreArtwork';
 import { trackEvent } from '../lib/analytics';
 
 const ALL_STORE_COOKIES = TAKEOUT_STORE_SECTIONS.flatMap((sec) => sec.tiles);
@@ -425,9 +427,12 @@ export default function DeluluTakeoutStore({
             ) : (
               <>
                 Presentaciones disponibles ·{' '}
-                <strong>Mes de Diciembre</strong>
+                <strong>Diciembre</strong>
               </>
             )}
+          </div>
+          <div className="weekly-edition-wrap" style={{ marginTop: '12px', marginBottom: 0 }}>
+            <span className="weekly-edition-badge">{WEEKLY_EDITION_LABEL}</span>
           </div>
         </section>
 
@@ -545,10 +550,10 @@ export default function DeluluTakeoutStore({
               ))}
             </nav>
 
-            {/* Presentaciones pre-armadas con precio (Mes de Diciembre) */}
+            {/* Presentaciones pre-armadas con precio (Diciembre) */}
             {!IS_BOX_CUSTOMIZATION_ENABLED && (
               <section id="store-presentaciones" className="to-sec">
-                <h2>Presentaciones · Mes de Diciembre</h2>
+                <h2>Presentaciones · Diciembre</h2>
                 <ul className="to-tiles">
                   {TAKEOUT_PRESENTACIONES.map((item) => {
                     const qty = presetCart[item.id] || 0;
@@ -561,13 +566,7 @@ export default function DeluluTakeoutStore({
                     return (
                       <li key={item.id}>
                         <div className="to-art">
-                          <img
-                            src={item.image}
-                            alt={item.name}
-                            loading="lazy"
-                            width="600"
-                            height="600"
-                          />
+                          <StoreArtwork id={item.id} alt={item.name} />
                         </div>
                         <div className="to-line">
                           <span>{item.name}</span>
@@ -645,23 +644,11 @@ export default function DeluluTakeoutStore({
                               onClick={() => handleOpenItemSheet(item)}
                               aria-label={`Armar Caja Delulu con ${item.name}`}
                             >
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                loading="lazy"
-                                width="600"
-                                height="600"
-                              />
+                              <StoreArtwork id={item.id} alt={item.name} />
                             </button>
                           ) : (
                             <div className="to-art">
-                              <img
-                                src={item.image}
-                                alt={item.name}
-                                loading="lazy"
-                                width="600"
-                                height="600"
-                              />
+                              <StoreArtwork id={item.id} alt={item.name} />
                             </div>
                           )}
                           <div className="to-line">

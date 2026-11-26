@@ -100,6 +100,8 @@ export function getStoreOpenStatus() {
   }
 }
 
+export const WEEKLY_EDITION_LABEL = 'Edición de la semana: Cruasán de Almendras';
+
 // ============================================================================
 // DATOS DEL MENÚ PRINCIPAL (#menu en la Home de delulucookies)
 // ============================================================================
@@ -189,7 +191,7 @@ export const HOME_MENU_COOKIES = {
     },
     {
       title: 'Presentaciones',
-      subtitle: 'Mes de Diciembre',
+      subtitle: 'Diciembre',
       items: [
         {
           id: 'caja-navidena',
