@@ -18,7 +18,28 @@ export default function App() {
   const [bcvRate, setBcvRate] = useState(ENV_CONFIG.bcvFallbackRate);
 
   // Vista activa: 'linkhub' (vista inicial desde Instagram) | 'home' | 'store'
-  const [viewMode, setViewMode] = useState('linkhub');
+  // Si entra con hash directo (#menu, #story, #ingredientes, #visit), abre la web principal directo en esa sección
+  const [viewMode, setViewMode] = useState(() => {
+    const hash = window.location.hash;
+    if (['#menu', '#story', '#ingredientes', '#visit', '#home'].includes(hash)) {
+      return 'home';
+    }
+    if (hash === '#store') {
+      return 'store';
+    }
+    return 'linkhub';
+  });
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash && ['#menu', '#story', '#ingredientes', '#visit'].includes(hash)) {
+      const targetId = hash.slice(1);
+      setTimeout(() => {
+        const el = document.getElementById(targetId);
+        if (el) el.scrollIntoView({ behavior: 'smooth' });
+      }, 120);
+    }
+  }, []);
 
   // Pausa/reproducción del video en loop (.hero)
   const [isVideoPaused, setIsVideoPaused] = useState(false);
