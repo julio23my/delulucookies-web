@@ -270,7 +270,34 @@ export const INGREDIENTS_LIST = [
 ];
 
 // ============================================================================
-// DATOS DE LA TIENDA / CREA TU PEDIDO (Caja Delulu de 4 galletas variadas)
+// PRESENTACIONES PRE-ARMADAS PARA COMPRA DIRECTA EN TIENDA (Mes de Diciembre)
+// ============================================================================
+export const TAKEOUT_PRESENTACIONES = [
+  {
+    id: 'caja-navidena',
+    name: 'Caja Navideña',
+    image: '/images/cookie-box.jpg',
+    desc: '4 galletas: Gingerbread, Lotus, Choco Chip Nutella y Edición especial de la semana.',
+    priceUsd: 14,
+  },
+  {
+    id: 'caja-nueva-york',
+    name: 'Caja Nueva York',
+    image: '/images/cookie-classic.jpg',
+    desc: '4 galletas: Choco Chip Golden, Oreo, Choco Maní y Edición especial de la semana.',
+    priceUsd: 14,
+  },
+  {
+    id: 'caja-especial',
+    name: 'Caja Especial',
+    image: '/images/hero-cookies.jpg',
+    desc: '6 cake pops: ponqué de Butter Vainilla y cubierta de chocolate.',
+    priceUsd: 10,
+  },
+];
+
+// ============================================================================
+// DATOS DE LA TIENDA / CREA TU PEDIDO (Catálogo de sabores)
 // ============================================================================
 export const TAKEOUT_STORE_SECTIONS = [
   {

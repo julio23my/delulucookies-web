@@ -24,10 +24,13 @@ export default function App() {
   const [isVideoPaused, setIsVideoPaused] = useState(false);
   const videoRef = useRef(null);
 
-  // Cajas Delulu en construcción y armadas
+  // Cajas Delulu en construcción y armadas (personalización futura)
   const [boxes, setBoxes] = useState([
     { id: 'box-1', cookies: [], quantity: 1 },
   ]);
+
+  // Carrito de Presentaciones pre-armadas ({ [boxId]: quantity })
+  const [presetCart, setPresetCart] = useState({});
 
   const openStatus = getStoreOpenStatus();
   const totalCartCount = boxes
@@ -149,6 +152,8 @@ export default function App() {
         onBackToHome={handleBackToHome}
         boxes={boxes}
         setBoxes={setBoxes}
+        presetCart={presetCart}
+        setPresetCart={setPresetCart}
         currencyMode={currencyMode}
         onToggleCurrency={setCurrencyMode}
         bcvRate={bcvRate}

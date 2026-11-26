@@ -946,6 +946,13 @@ footer p {
   cursor: default;
 }
 
+.to-tile-qty {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+  padding-top: 2px;
+}
+
 .to-bar {
   position: fixed;
   left: 0;
