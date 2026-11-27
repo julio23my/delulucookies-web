@@ -5,28 +5,28 @@
 :root {
   /* ========================================================================
      PALETTE
-     - cream / bg: #fdfbf9
+     - cream / bg: #f6f1e8
      - brown (bordes, outline y títulos de secciones): #da8a41
      - red (#d32240): acentos, precios, botones y títulos principales
      - black (textos): #000000
-     - light (card bg): #fdfbf9
+     - light (card bg): #f6f1e8
      ======================================================================== */
-  --cream: #fdfbf9;
+  --cream: #f6f1e8;
   --brown: #da8a41;
   --pink: #da8a41;
   --black: #000000;
   --gray: #000000;
   --red: #d32240;
-  --light: #fdfbf9;
+  --light: #f6f1e8;
 
   /* ========================================================================
      STYLES MAPPING
-     - bg: #fdfbf9
+     - bg: #f6f1e8
      - outline / bordes: #da8a41
      - section titles: #da8a41
      - accent & headings: #d32240
      - textos: #000000
-     - card bg: #fdfbf9
+     - card bg: #f6f1e8
      ======================================================================== */
   --paper: var(--cream);
   --card: var(--light);
@@ -303,7 +303,7 @@ nav.delulu-top-nav .links button:hover {
   aspect-ratio: 2 / 1;
   max-height: 70vh;
   overflow: hidden;
-  background: #fdfbf9;
+  background: #f6f1e8;
 }
 
 .hero img,
@@ -492,12 +492,23 @@ h2 {
 .cat-sub {
   margin: -8px 0 18px;
   font-family: var(--sans);
-  font-size: 13px;
+  font-size: 14px;
+  font-style: italic;
   font-weight: 500;
   letter-spacing: 0.14em;
-  text-transform: uppercase;
+  text-transform: lowercase;
   color: var(--accent);
   text-align: center;
+}
+
+.item-badge {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 500;
+  text-transform: lowercase;
+  color: #d32240;
+  white-space: nowrap;
 }
 
 .weekly-edition-wrap {
@@ -1777,7 +1788,7 @@ footer p {
   padding: 10px 12px;
   font-size: 13px;
   color: var(--black);
-  background: #fdfbf9;
+  background: #f6f1e8;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1834,7 +1845,7 @@ footer p {
   align-items: center;
   justify-content: center;
   padding: 2rem 1.25rem;
-  background-color: #fdfbf9;
+  background-color: #f6f1e8;
   color: var(--brown);
   font-family: var(--sans);
 }
@@ -1842,7 +1853,7 @@ footer p {
 .linkhub-card {
   width: 100%;
   max-width: 520px;
-  background-color: #fdfbf9;
+  background-color: #f6f1e8;
   border: 1.5px solid var(--pink);
   border-radius: 18px;
   padding: 2.25rem 1.85rem 1.85rem;
@@ -1925,7 +1936,7 @@ footer p {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  background-color: #fdfbf9;
+  background-color: #f6f1e8;
 }
 
 .linkhub-action-btn {
@@ -1933,7 +1944,7 @@ footer p {
   padding: 0.95rem 1.15rem;
   border-radius: 16px;
   border: 1.5px solid var(--brown);
-  background-color: #fdfbf9;
+  background-color: #f6f1e8;
   color: var(--brown);
   display: flex;
   align-items: center;
@@ -1996,7 +2007,7 @@ footer p {
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--brown);
-  background-color: #fdfbf9;
+  background-color: #f6f1e8;
   display: inline-flex;
   align-items: center;
   justify-content: center;

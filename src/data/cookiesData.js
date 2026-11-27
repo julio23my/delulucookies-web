@@ -3,7 +3,7 @@ export const ENV_CONFIG = {
   whatsappNumber: import.meta.env.VITE_WHATSAPP_NUMBER || '584242107505',
   whatsappDefaultMessage:
     import.meta.env.VITE_WHATSAPP_DEFAULT_MESSAGE ||
-    '¡Hola delulucookies! Me gustaría hacer un pedido de galletas recién horneadas.',
+    '¡Hola DELULU! Me gustaría hacer un pedido de galletas recién horneadas.',
   brandName: import.meta.env.VITE_BRAND_NAME || 'delulucookies',
   brandTagline:
     import.meta.env.VITE_BRAND_TAGLINE ||
@@ -160,6 +160,7 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'cruasan-de-almendras',
           name: 'Cruasán de Almendras',
+          badge: 'edición de la semana',
           image: '/images/cookie-box.jpg',
           desc: 'Galleta de almendra, notas de amaretto, rellena de frangipane, y almendras fileteadas.',
         },
@@ -191,7 +192,7 @@ export const HOME_MENU_COOKIES = {
     },
     {
       title: 'Presentaciones',
-      subtitle: 'Diciembre',
+      subtitle: 'diciembre',
       items: [
         {
           id: 'caja-navidena',
@@ -249,20 +250,20 @@ export const LINKHUB_FEATURED_COOKIES = [
 // LISTA DE INGREDIENTES ("Los favoritos" — Inspiración Lavoratti)
 // ============================================================================
 export const INGREDIENTS_LIST = [
+  { id: 'beurre-noisette', name: 'beurre noisette' },
+  { id: 'sal-marina', name: 'sal marina' },
+  { id: 'vainilla', name: 'vainilla' },
   { id: 'chocolate', name: 'chocolate' },
   { id: 'chocolate-blanco', name: 'chocolate blanco' },
   { id: 'cacao-100', name: 'cacao 100%' },
-  { id: 'beurre-noisette', name: 'beurre noisette' },
-  { id: 'vainilla', name: 'vainilla' },
+  { id: 'azucar-morena', name: 'azúcar morena' },
+  { id: 'mantequilla', name: 'mantequilla' },
   { id: 'caramelo-salado', name: 'caramelo salado' },
-  { id: 'sal-marina', name: 'sal marina' },
   { id: 'almendras', name: 'almendras' },
   { id: 'frangipane', name: 'frangipane' },
   { id: 'avellana', name: 'avellana' },
   { id: 'pistacho', name: 'pistacho' },
   { id: 'mani', name: 'maní' },
-  { id: 'azucar-morena', name: 'azúcar morena' },
-  { id: 'mantequilla', name: 'mantequilla' },
   { id: 'lotus-biscoff', name: 'lotus biscoff' },
   { id: 'gingerbread', name: 'gingerbread' },
   { id: 'canela', name: 'canela' },

@@ -247,7 +247,7 @@ export default function StoreArtwork({ id, alt }) {
           <path d="M59 25 C77 24 91 33 96 48 C100 64 93 82 79 90 C65 98 44 97 32 86 C20 76 19 56 25 41 C32 28 45 26 59 25 Z" />
           {/* Galleta Lotus Biscoff asomando coronando el centro */}
           <g transform="rotate(10 60 44)">
-            <path d="M44 30 Q49 28 54 30 Q59 28 64 30 Q69 28 74 30 Q76 35 74 40 Q76 45 74 50 Q69 52 64 50 Q59 52 54 50 Q49 52 44 50 Q42 45 44 40 Q42 35 44 30 Z" stroke={BROWN} fill="#fdfbf9" />
+            <path d="M44 30 Q49 28 54 30 Q59 28 64 30 Q69 28 74 30 Q76 35 74 40 Q76 45 74 50 Q69 52 64 50 Q59 52 54 50 Q49 52 44 50 Q42 45 44 40 Q42 35 44 30 Z" stroke={BROWN} fill="#f6f1e8" />
             <rect x="48" y="34" width="22" height="12" rx="1.5" stroke={BROWN} />
             <ellipse cx="59" cy="40" rx="5" ry="3" stroke={BROWN} />
           </g>
@@ -279,7 +279,7 @@ export default function StoreArtwork({ id, alt }) {
           <circle cx="82" cy="64" r="3.8" />
           <circle cx="60" cy="82" r="4.2" />
           {/* Mini maní decorativo */}
-          <path d="M77 77 C74 79 75 83 78 84 C77 86 79 89 82 88 C85 87 85 84 83 82 C85 80 84 76 80 76 Z" stroke={BROWN} fill="#fdfbf9" />
+          <path d="M77 77 C74 79 75 83 78 84 C77 86 79 89 82 88 C85 87 85 84 83 82 C85 80 84 76 80 76 Z" stroke={BROWN} fill="#f6f1e8" />
         </svg>
       );
 
@@ -300,7 +300,7 @@ export default function StoreArtwork({ id, alt }) {
           <circle cx="82" cy="66" r="3.8" />
           <circle cx="59" cy="82" r="4" />
           {/* Avellana entera pequeña al pie */}
-          <path d="M29 79 C24 83 25 89 30 91 C35 90 37 84 33 80 Z" stroke={BROWN} fill="#fdfbf9" />
+          <path d="M29 79 C24 83 25 89 30 91 C35 90 37 84 33 80 Z" stroke={BROWN} fill="#f6f1e8" />
           <path d="M27 83 Q30 85 34 83" stroke={BROWN} />
         </svg>
       );
@@ -345,7 +345,7 @@ export default function StoreArtwork({ id, alt }) {
           <circle cx="81" cy="64" r="3.5" />
           <circle cx="57" cy="82" r="3.8" />
           {/* Pistacho abierto en esquina inferior derecha */}
-          <path d="M77 88 C71 84 71 74 77 69 C79 75 79 82 77 88 Z" stroke={BROWN} fill="#fdfbf9" />
+          <path d="M77 88 C71 84 71 74 77 69 C79 75 79 82 77 88 Z" stroke={BROWN} fill="#f6f1e8" />
           <path d="M77 88 C83 84 83 74 77 69" stroke={BROWN} />
         </svg>
       );
@@ -360,7 +360,7 @@ export default function StoreArtwork({ id, alt }) {
           <path d="M59 24 C77 23 91 32 96 47 C100 63 94 81 80 89 C66 98 45 97 32 86 C20 76 19 56 25 41 C31 28 45 25 59 24 Z" />
           {/* Cuadro de galleta Lotus encima */}
           <g transform="rotate(-10 58 45)">
-            <path d="M43 33 Q48 31 53 33 Q58 31 63 33 Q68 31 73 33 Q75 38 73 43 Q75 48 73 53 Q68 55 63 53 Q58 55 53 53 Q48 55 43 53 Q41 48 43 43 Q41 38 43 33 Z" stroke={BROWN} fill="#fdfbf9" />
+            <path d="M43 33 Q48 31 53 33 Q58 31 63 33 Q68 31 73 33 Q75 38 73 43 Q75 48 73 53 Q68 55 63 53 Q58 55 53 53 Q48 55 43 53 Q41 48 43 43 Q41 38 43 33 Z" stroke={BROWN} fill="#f6f1e8" />
             <rect x="47" y="37" width="22" height="12" rx="1.5" stroke={BROWN} />
           </g>
           {/* Chips mixtos: chocolate oscuro (#d32240) y chocolate blanco (#da8a41) */}

@@ -276,7 +276,7 @@ export default function DeluluTakeoutStore({
         .join('\n');
 
       const msgParts = [
-        `¡Hola *${ENV_CONFIG.brandName}*!`,
+        `¡Hola *DELULU*!`,
         `Nuevo pedido desde *Crear pedido*:`,
         ``,
         lines,
@@ -327,7 +327,7 @@ export default function DeluluTakeoutStore({
       .join('\n');
 
     const msgParts = [
-      `¡Hola *${ENV_CONFIG.brandName}*!`,
+      `¡Hola *DELULU*!`,
       `Nuevo pedido desde *Crear pedido*:`,
       ``,
       lines,
@@ -427,7 +427,7 @@ export default function DeluluTakeoutStore({
             ) : (
               <>
                 Presentaciones disponibles ·{' '}
-                <strong>Diciembre</strong>
+                <em>diciembre</em>
               </>
             )}
           </div>
@@ -552,7 +552,8 @@ export default function DeluluTakeoutStore({
             {/* Presentaciones pre-armadas con precio (Diciembre) */}
             {!IS_BOX_CUSTOMIZATION_ENABLED && (
               <section id="store-presentaciones" className="to-sec">
-                <h2>Presentaciones · Diciembre</h2>
+                <h2>Presentaciones</h2>
+                <p className="cat-sub" style={{ textAlign: 'left', marginTop: '-10px', marginBottom: '16px' }}>diciembre</p>
                 <ul className="to-tiles">
                   {TAKEOUT_PRESENTACIONES.map((item) => {
                     const qty = presetCart[item.id] || 0;
