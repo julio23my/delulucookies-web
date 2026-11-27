@@ -45,7 +45,7 @@ export default function DeluluTakeoutStore({
   const [storeStep, setStoreStep] = useState('browse');
 
   const [whenMode, setWhenMode] = useState('ASAP (aprox. 25 min)');
-  const [deliveryType, setDeliveryType] = useState('Delivery');
+  const [deliveryType, setDeliveryType] = useState('Pick-up');
   const [paymentMethod, setPaymentMethod] = useState('Pago Móvil (Tasa BCV)');
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -294,7 +294,7 @@ export default function DeluluTakeoutStore({
       if (customerName.trim()) msgParts.push(`*Cliente:* ${customerName.trim()}`);
       if (customerPhone.trim()) msgParts.push(`*Teléfono:* ${customerPhone.trim()}`);
       if (customerAddress.trim()) {
-        msgParts.push(`*Dirección / Notas:* ${customerAddress.trim()}`);
+        msgParts.push(`*Notas:* ${customerAddress.trim()}`);
       }
 
       msgParts.push(``, `¿Me confirman los datos de pago para procesar mi orden?`);
@@ -855,7 +855,6 @@ export default function DeluluTakeoutStore({
                   value={deliveryType}
                   onChange={(e) => setDeliveryType(e.target.value)}
                 >
-                  <option value="Delivery">Delivery</option>
                   <option value="Pick-up">Pick-up</option>
                 </select>
               </label>
@@ -897,10 +896,10 @@ export default function DeluluTakeoutStore({
               </label>
 
               <label>
-                Dirección de entrega o notas
+                Notas del pedido
                 <input
                   type="text"
-                  placeholder="Dirección de entrega o nota para tu pedido..."
+                  placeholder="Nota para tu pedido..."
                   value={customerAddress}
                   onChange={(e) => setCustomerAddress(e.target.value)}
                 />
