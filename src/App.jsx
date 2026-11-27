@@ -7,6 +7,7 @@ import {
   ENV_CONFIG,
   BOX_DELULU_CONFIG,
   HOME_MENU_COOKIES,
+  WEEKLY_EDITION_LABEL,
   buildWhatsAppUrl,
   formatCookiePrice,
   getStoreOpenStatus,
@@ -356,6 +357,9 @@ export default function App() {
 
               <div id="p-food" role="region" aria-label="Menú de galletas">
                 <p className="blurb">{HOME_MENU_COOKIES.blurb}</p>
+                <div className="weekly-edition-wrap">
+                  <span className="weekly-edition-badge">{WEEKLY_EDITION_LABEL}</span>
+                </div>
 
                 {HOME_MENU_COOKIES.sections.map((sec) => (
                   <React.Fragment key={sec.title}>
@@ -368,9 +372,6 @@ export default function App() {
                       <div key={item.id} className="item">
                         <div className="row">
                           <span className="nm">{item.name}</span>
-                          {item.badge && (
-                            <span className="item-badge">{item.badge}</span>
-                          )}
                           {item.showPrice && (
                             <span className="pr">
                               {formatCookiePrice(
