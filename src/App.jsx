@@ -73,7 +73,7 @@ export default function App() {
     }
   }, [viewMode]);
 
-  // Consulta automática de la tasa oficial del BCV (desde /bcv-rate.json y API en vivo)
+  // Consulta automática de la tasa oficial del BCV (prioriza /bcv-rate.json actualizado desde bcv.org.ve)
   useEffect(() => {
     let isMounted = true;
 
@@ -84,10 +84,11 @@ export default function App() {
           const localData = await localRes.json();
           if (isMounted && localData?.rate && !Number.isNaN(Number(localData.rate))) {
             setBcvRate(Number(localData.rate));
+            return;
           }
         }
       } catch {
-        // Continúa hacia la API en vivo
+        // Continúa hacia la API de respaldo
       }
 
       try {

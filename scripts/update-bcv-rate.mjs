@@ -1,14 +1,12 @@
 #!/usr/bin/env node
 /**
- * Script de consulta diaria de la tasa oficial del BCV (Banco Central de Venezuela) USD -> Bs.
- * Consulta la API pública de DolarApi Venezuela (o directamente el BCV como respaldo),
- * guarda el resultado en `public/bcv-rate.json` y actualiza `VITE_BCV_FALLBACK_RATE` en `.env`.
- *
- * Uso manual: npm run update-bcv
- * Uso automático diario (cron): 0 9 * * * cd /ruta/a/delulucookies-web && npm run update-bcv
+ * Script de consulta de la tasa oficial del BCV (Banco Central de Venezuela) USD -> Bs.
+ * Fuente primaria: directamente https://www.bcv.org.ve/ (con fallback a DolarApi y OpenER).
+ * Guarda el resultado en `public/bcv-rate.json` y actualiza `VITE_BCV_FALLBACK_RATE` en `.env`.
  */
 
 import fs from 'node:fs/promises';
+import https from 'node:https';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -17,6 +15,58 @@ const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PUBLIC_JSON_PATH = path.join(ROOT_DIR, 'public', 'bcv-rate.json');
 const ENV_PATH = path.join(ROOT_DIR, '.env');
+
+function fetchHtmlInsecure(url, timeoutMs = 10000) {
+  return new Promise((resolve, reject) => {
+    const req = https.get(
+      url,
+      {
+        rejectUnauthorized: false,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; DeluluCookiesBot/1.0)',
+          Accept: 'text/html',
+        },
+      },
+      (res) => {
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          reject(new Error(`BCV respondió con status ${res.statusCode}`));
+          return;
+        }
+        let body = '';
+        res.setEncoding('utf8');
+        res.on('data', (chunk) => {
+          body += chunk;
+        });
+        res.on('end', () => resolve(body));
+      }
+    );
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error('Timeout consultando bcv.org.ve'));
+    });
+    req.on('error', reject);
+  });
+}
+
+async function fetchFromBcvDirect() {
+  const html = await fetchHtmlInsecure('https://www.bcv.org.ve/');
+  const dolarSection = html.match(/id=["']dolar["'][\s\S]{0,1000}?<strong[^>]*>\s*([\d.,]+)\s*<\/strong>/i);
+  if (!dolarSection) {
+    throw new Error('No se encontró el valor USD en bcv.org.ve');
+  }
+  const normalized = dolarSection[1].replace(/\./g, '').replace(',', '.');
+  const rate = Number(normalized);
+  if (!rate || Number.isNaN(rate)) {
+    throw new Error(`Valor USD inválido en bcv.org.ve: ${dolarSection[1]}`);
+  }
+
+  const dateMatch = html.match(/property=["']dc:date["'][^>]*content=["']([^"']+)["']/i);
+  return {
+    rate: Number(rate.toFixed(2)),
+    source: 'BCV Oficial (bcv.org.ve)',
+    updatedAt: dateMatch ? dateMatch[1] : new Date().toISOString(),
+  };
+}
 
 async function fetchFromDolarApi() {
   const response = await fetch('https://ve.dolarapi.com/v1/dolares/oficial', {
@@ -68,7 +118,7 @@ async function getCurrentFallbackFromEnv() {
   } catch {
     // Ignorar si no existe
   }
-  return 45.5;
+  return 928.55;
 }
 
 async function updateEnvFile(newRate) {
@@ -93,21 +143,26 @@ async function main() {
   let result = null;
 
   try {
-    result = await fetchFromDolarApi();
-  } catch (err1) {
-    console.warn(`⚠️ Fuente primaria falló (${err1.message}). Probando respaldo...`);
+    result = await fetchFromBcvDirect();
+  } catch (err0) {
+    console.warn(`⚠️ bcv.org.ve falló (${err0.message}). Probando DolarApi...`);
     try {
-      result = await fetchFromOpenErApi();
-    } catch (err2) {
-      const fallbackRate = await getCurrentFallbackFromEnv();
-      console.warn(
-        `⚠️ Sin conexión externa (${err2.message}). Usando tasa de respaldo configurada: Bs. ${fallbackRate}`
-      );
-      result = {
-        rate: fallbackRate,
-        source: 'Tasa BCV (Respaldo Local .env)',
-        updatedAt: new Date().toISOString(),
-      };
+      result = await fetchFromDolarApi();
+    } catch (err1) {
+      console.warn(`⚠️ DolarApi falló (${err1.message}). Probando respaldo...`);
+      try {
+        result = await fetchFromOpenErApi();
+      } catch (err2) {
+        const fallbackRate = await getCurrentFallbackFromEnv();
+        console.warn(
+          `⚠️ Sin conexión externa (${err2.message}). Usando tasa de respaldo configurada: Bs. ${fallbackRate}`
+        );
+        result = {
+          rate: fallbackRate,
+          source: 'Tasa BCV (Respaldo Local .env)',
+          updatedAt: new Date().toISOString(),
+        };
+      }
     }
   }
 
@@ -127,4 +182,3 @@ async function main() {
 }
 
 main();
-
