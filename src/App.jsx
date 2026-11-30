@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import DeluluTakeoutStore from './components/DeluluTakeoutStore';
 import LinkHubView from './components/LinkHubView';
 import IngredientsSection from './components/IngredientsSection';
+import BcvCalculatorView from './components/BcvCalculatorView';
 import { trackPageView, trackEvent } from './lib/analytics';
 import {
   ENV_CONFIG,
@@ -154,6 +155,15 @@ export default function App() {
     setViewMode('home');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+
+  // Ruta dedicada para la calculadora BCV (/calculadora)
+  const isCalculatorPath =
+    typeof window !== 'undefined' &&
+    window.location.pathname.replace(/\/+$/, '') === '/calculadora';
+
+  if (isCalculatorPath) {
+    return <BcvCalculatorView bcvRate={bcvRate} />;
+  }
 
   // Vista inicial tipo Linktree para quienes entran desde Instagram
   if (viewMode === 'linkhub') {
