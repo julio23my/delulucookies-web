@@ -239,7 +239,7 @@ export default function BcvCalculatorView({ bcvRate }) {
 
           <form onSubmit={handleSaveSale} className="calc-form">
             <div className="calc-presets" role="group" aria-label="Montos rápidos en USD">
-              {[10, 14, 24, 28].map((preset) => (
+              {[1, 2, 3.5, 4, 14].map((preset) => (
                 <button
                   key={preset}
                   type="button"
