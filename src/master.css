@@ -2994,10 +2994,9 @@ nav.delulu-top-nav .order:disabled,
 
 .calc-history-head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
@@ -3152,13 +3151,12 @@ nav.delulu-top-nav .order:disabled,
   background: rgba(211, 34, 64, 0.08);
 }
 
-/* Botón Ver detalles y estadísticas debajo de Exportar JSON */
+/* Botones Exportar JSON y Ver detalles y estadísticas lado a lado */
 .calc-history-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 8px;
-  min-width: 220px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
 }
 
 a.calc-details-btn,
@@ -3454,7 +3452,6 @@ a.calc-submit-btn:hover {
     grid-template-columns: 1fr;
   }
   .calc-history-actions {
-    width: 100%;
-    align-items: stretch;
+    grid-template-columns: 1fr;
   }
 }
