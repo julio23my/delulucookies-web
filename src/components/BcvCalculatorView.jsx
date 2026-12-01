@@ -9,8 +9,14 @@ import {
   LogOut,
   UserPlus,
   Lock,
+  QrCode,
+  X,
 } from 'lucide-react';
-import { ENV_CONFIG, formatCookiePrice } from '../data/cookiesData';
+import {
+  ENV_CONFIG,
+  PAYMENT_METHODS_CONFIG,
+  formatCookiePrice,
+} from '../data/cookiesData';
 
 const JWT_STORAGE_KEY = 'delulu_calc_jwt';
 
@@ -49,6 +55,13 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedBs, setCopiedBs] = useState(false);
+
+  // Modal de medios de pago
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [selectedPaymentTab, setSelectedPaymentTab] = useState(
+    PAYMENT_METHODS_CONFIG[0].id
+  );
+  const [copiedFieldKey, setCopiedFieldKey] = useState('');
 
   useEffect(() => {
     if (bcvRate) {
@@ -299,6 +312,16 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     }
   };
 
+  const handleCopyPaymentValue = async (key, text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedFieldKey(key);
+      setTimeout(() => setCopiedFieldKey(''), 1800);
+    } catch {
+      // Ignora
+    }
+  };
+
   const handleSaveSale = async (e) => {
     e.preventDefault();
     setErrorMessage('');
@@ -515,6 +538,14 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                 <span>{isRefreshingBcv ? 'Actualizando...' : 'Actualizar BCV'}</span>
               </button>
             </div>
+            <button
+              type="button"
+              className="calc-payment-btn"
+              onClick={() => setShowPaymentModal(true)}
+            >
+              <QrCode size={14} />
+              <span>Medios de pago</span>
+            </button>
           </div>
         </header>
 
@@ -860,6 +891,126 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
           )}
         </section>
       </div>
+
+      {showPaymentModal && (
+        <div
+          className="calc-modal-shade"
+          onClick={() => setShowPaymentModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Medios de pago"
+        >
+          <div className="calc-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="calc-modal-close"
+              onClick={() => setShowPaymentModal(false)}
+              aria-label="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="calc-kicker">Datos para cobrar</div>
+            <h2 className="calc-title" style={{ fontSize: '24px', marginBottom: '14px' }}>
+              Medios de pago
+            </h2>
+
+            <div className="calc-payment-tabs" role="tablist">
+              {PAYMENT_METHODS_CONFIG.map((method) => (
+                <button
+                  key={method.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={selectedPaymentTab === method.id}
+                  className={`calc-payment-tab ${
+                    selectedPaymentTab === method.id ? 'is-active' : ''
+                  }`}
+                  onClick={() => setSelectedPaymentTab(method.id)}
+                >
+                  {method.label}
+                </button>
+              ))}
+            </div>
+
+            {(() => {
+              const activeMethod =
+                PAYMENT_METHODS_CONFIG.find((m) => m.id === selectedPaymentTab) ||
+                PAYMENT_METHODS_CONFIG[0];
+              const allDataText = activeMethod.fields
+                .map((f) => `${f.label}: ${f.value}`)
+                .join(' · ');
+
+              return (
+                <div className="calc-payment-body">
+                  <div className="calc-payment-fields">
+                    {activeMethod.fields.map((field) => {
+                      const key = `${activeMethod.id}-${field.label}`;
+                      const isCopied = copiedFieldKey === key;
+                      return (
+                        <div key={key} className="calc-payment-field-row">
+                          <div>
+                            <span className="calc-payment-field-label">
+                              {field.label}
+                            </span>
+                            <strong className="calc-payment-field-value">
+                              {field.value}
+                            </strong>
+                          </div>
+                          <button
+                            type="button"
+                            className="calc-copy-btn"
+                            onClick={() => handleCopyPaymentValue(key, field.value)}
+                          >
+                            {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                            <span>{isCopied ? 'Copiado' : 'Copiar'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {activeMethod.fields.length > 1 && (
+                    <button
+                      type="button"
+                      className="calc-copy-all-btn"
+                      onClick={() =>
+                        handleCopyPaymentValue(`${activeMethod.id}-all`, allDataText)
+                      }
+                    >
+                      {copiedFieldKey === `${activeMethod.id}-all` ? (
+                        <Check size={14} />
+                      ) : (
+                        <Copy size={14} />
+                      )}
+                      <span>
+                        {copiedFieldKey === `${activeMethod.id}-all`
+                          ? 'Datos copiados'
+                          : 'Copiar todos los datos'}
+                      </span>
+                    </button>
+                  )}
+
+                  <div className="calc-qr-slot">
+                    {activeMethod.qrUrl ? (
+                      <img
+                        src={activeMethod.qrUrl}
+                        alt={`QR de ${activeMethod.label}`}
+                        className="calc-qr-img"
+                      />
+                    ) : (
+                      <div className="calc-qr-placeholder">
+                        <QrCode size={42} />
+                        <span>QR escaneable de {activeMethod.label}</span>
+                        <small>Espacio listo para colocar la imagen QR</small>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

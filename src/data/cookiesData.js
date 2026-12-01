@@ -25,6 +25,62 @@ export const ENV_CONFIG = {
   loopVideoUrl: import.meta.env.VITE_LOOP_VIDEO_URL || '/images/delulu-video.mp4',
 };
 
+// Configuración de Medios de Pago (leída desde variables de entorno .env)
+export const PAYMENT_METHODS_CONFIG = [
+  {
+    id: 'pago-movil',
+    label: 'Pago Móvil',
+    fields: [
+      {
+        label: 'Teléfono',
+        value: import.meta.env.VITE_PAGO_MOVIL_PHONE || '04242107505',
+      },
+      {
+        label: 'Cédula',
+        value: import.meta.env.VITE_PAGO_MOVIL_CI || '25579558',
+      },
+      {
+        label: 'Banco',
+        value: import.meta.env.VITE_PAGO_MOVIL_BANK || 'Bancaribe',
+      },
+    ],
+    qrUrl: import.meta.env.VITE_PAGO_MOVIL_QR || '',
+  },
+  {
+    id: 'binance',
+    label: 'Binance',
+    fields: [
+      {
+        label: 'Correo / Binance Pay',
+        value: import.meta.env.VITE_BINANCE_EMAIL || 'marianatorrensf@gmail.com',
+      },
+    ],
+    qrUrl: import.meta.env.VITE_BINANCE_QR || '',
+  },
+  {
+    id: 'zelle',
+    label: 'Zelle',
+    fields: [
+      {
+        label: 'Correo Zelle',
+        value: import.meta.env.VITE_ZELLE_EMAIL || 'marianatorrensf@gmail.com',
+      },
+    ],
+    qrUrl: import.meta.env.VITE_ZELLE_QR || '',
+  },
+  {
+    id: 'paypal',
+    label: 'PayPal',
+    fields: [
+      {
+        label: 'Correo PayPal',
+        value: import.meta.env.VITE_PAYPAL_EMAIL || 'marianatorrensf@gmail.com',
+      },
+    ],
+    qrUrl: import.meta.env.VITE_PAYPAL_QR || '',
+  },
+];
+
 // Configuración única de Caja Delulu (4 galletas variadas a escoger)
 export const BOX_DELULU_CONFIG = {
   id: 'caja-delulu',

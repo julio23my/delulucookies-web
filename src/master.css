@@ -2441,6 +2441,205 @@ nav.delulu-top-nav .order:disabled,
   border-color: var(--accent);
 }
 
+.calc-payment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--black);
+  background: var(--card);
+  border: 1px solid var(--pink);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.calc-payment-btn:hover {
+  background: var(--pink);
+  color: #fff;
+}
+
+.calc-modal-shade {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 90;
+}
+
+.calc-modal {
+  position: relative;
+  width: 100%;
+  max-width: 480px;
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--card);
+  border: 1.5px solid var(--pink);
+  border-radius: 18px;
+  padding: 24px 22px;
+}
+
+.calc-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid var(--pink);
+  background: transparent;
+  color: var(--black);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.calc-modal-close:hover {
+  background: var(--pink);
+  color: #fff;
+}
+
+.calc-payment-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+@media (min-width: 440px) {
+  .calc-payment-tabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.calc-payment-tab {
+  padding: 9px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--pink);
+  background: transparent;
+  color: var(--black);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.calc-payment-tab.is-active,
+.calc-payment-tab:hover {
+  background: var(--pink);
+  color: #fff;
+}
+
+.calc-payment-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.calc-payment-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.calc-payment-field-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(218, 138, 65, 0.45);
+  background: #fff;
+}
+
+.calc-payment-field-label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pinkt);
+}
+
+.calc-payment-field-value {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--black);
+  word-break: break-all;
+}
+
+.calc-copy-all-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.calc-copy-all-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.calc-qr-slot {
+  margin-top: 4px;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--pink);
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.calc-qr-img {
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  display: block;
+}
+
+.calc-qr-placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 20px 10px;
+  color: var(--pinkt);
+  text-align: center;
+}
+
+.calc-qr-placeholder span {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--black);
+}
+
+.calc-qr-placeholder small {
+  font-size: 11px;
+  color: #777;
+}
+
 .calc-sale-usd-type {
   padding: 2px 8px;
   border-radius: 999px;
