@@ -3,6 +3,7 @@ import DeluluTakeoutStore from './components/DeluluTakeoutStore';
 import LinkHubView from './components/LinkHubView';
 import IngredientsSection from './components/IngredientsSection';
 import BcvCalculatorView from './components/BcvCalculatorView';
+import SalesDetailsView from './components/SalesDetailsView';
 import { trackPageView, trackEvent } from './lib/analytics';
 import {
   ENV_CONFIG,
@@ -156,10 +157,18 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Ruta dedicada para detalles y estadísticas de ventas (/calculadora/detalles)
+  const normalizedPath =
+    typeof window !== 'undefined'
+      ? window.location.pathname.replace(/\/+$/, '')
+      : '';
+
+  if (normalizedPath === '/calculadora/detalles') {
+    return <SalesDetailsView />;
+  }
+
   // Ruta dedicada para la calculadora BCV (/calculadora)
-  const isCalculatorPath =
-    typeof window !== 'undefined' &&
-    window.location.pathname.replace(/\/+$/, '') === '/calculadora';
+  const isCalculatorPath = normalizedPath === '/calculadora';
 
   if (isCalculatorPath) {
     return <BcvCalculatorView bcvRate={bcvRate} onBcvRateUpdated={setBcvRate} />;

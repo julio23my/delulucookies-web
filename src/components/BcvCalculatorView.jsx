@@ -13,6 +13,7 @@ import {
   X,
   Package,
   Search,
+  BarChart3,
 } from 'lucide-react';
 import {
   ENV_CONFIG,
@@ -1034,15 +1035,22 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               </p>
             </div>
 
-            <button
-              type="button"
-              className="calc-download-btn"
-              onClick={handleDownloadJson}
-              disabled={ventas.length === 0}
-            >
-              <Download size={15} />
-              <span>Exportar JSON</span>
-            </button>
+            <div className="calc-history-actions">
+              <button
+                type="button"
+                className="calc-download-btn"
+                onClick={handleDownloadJson}
+                disabled={ventas.length === 0}
+              >
+                <Download size={15} />
+                <span>Exportar JSON</span>
+              </button>
+
+              <a href="/calculadora/detalles" className="calc-details-btn">
+                <BarChart3 size={15} />
+                <span>Ver detalles y estadísticas</span>
+              </a>
+            </div>
           </div>
 
           <div className="calc-totals-row">
