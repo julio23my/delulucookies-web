@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /calculadora
+Disallow: /calculadora/
+Disallow: /api/
+
+Sitemap: https://delulucookies.com/sitemap.xml

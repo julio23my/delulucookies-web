@@ -89,6 +89,17 @@ export default function SalesDetailsView() {
   const [selectedMonth, setSelectedMonth] = useState(todayStr.slice(0, 7));
   const [searchQuery, setSearchQuery] = useState('');
 
+  useEffect(() => {
+    document.title = 'Detalles de Ventas · Delulu Cookies';
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', 'noindex, nofollow');
+  }, []);
+
   const handleLogout = useCallback(() => {
     localStorage.removeItem(JWT_STORAGE_KEY);
     setAuthToken('');

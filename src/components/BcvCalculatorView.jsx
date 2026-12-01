@@ -88,6 +88,17 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [bottomProductSearch, setBottomProductSearch] = useState('');
 
   useEffect(() => {
+    document.title = 'Calculadora BCV & Ventas · Delulu Cookies';
+    let robotsMeta = document.querySelector('meta[name="robots"]');
+    if (!robotsMeta) {
+      robotsMeta = document.createElement('meta');
+      robotsMeta.setAttribute('name', 'robots');
+      document.head.appendChild(robotsMeta);
+    }
+    robotsMeta.setAttribute('content', 'noindex, nofollow');
+  }, []);
+
+  useEffect(() => {
     if (bcvRate) {
       setCustomRate(String(bcvRate));
     }
