@@ -374,7 +374,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
           setNoteInput('');
           setPagoEnDolares(false);
           setTipoDolares('Efectivo');
-          setStatusMessage('Venta guardada en SQLite');
+          setStatusMessage('Venta guardada');
           setIsSaving(false);
           setTimeout(() => setStatusMessage(''), 3000);
           return;
@@ -793,7 +793,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               className="calc-submit-btn"
               disabled={isSaving || !isValidAmount || !isValidRate}
             >
-              {isSaving ? 'Guardando...' : 'Guardar venta en SQLite'}
+              {isSaving ? 'Guardando...' : 'Guardar venta'}
             </button>
           </form>
         </section>
