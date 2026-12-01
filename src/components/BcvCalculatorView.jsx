@@ -11,6 +11,8 @@ import {
   Lock,
   QrCode,
   X,
+  Package,
+  Search,
 } from 'lucide-react';
 import {
   ENV_CONFIG,
@@ -62,6 +64,12 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     PAYMENT_METHODS_CONFIG[0].id
   );
   const [copiedFieldKey, setCopiedFieldKey] = useState('');
+
+  // Selector de productos desde SQLite
+  const [showProductsPicker, setShowProductsPicker] = useState(false);
+  const [productos, setProductos] = useState([]);
+  const [productSearch, setProductSearch] = useState('');
+  const [isLoadingProducts, setIsLoadingProducts] = useState(false);
 
   useEffect(() => {
     if (bcvRate) {
@@ -235,7 +243,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
 
   const parsedInputUsd = Number(String(usdInput).replace(',', '.'));
   const validInputUsd = !Number.isNaN(parsedInputUsd) && parsedInputUsd > 0 ? parsedInputUsd : 0;
-  const selectedSumUsd = selectedAmounts.reduce((sum, val) => sum + val, 0);
+  const selectedSumUsd = selectedAmounts.reduce((sum, item) => sum + item.amount, 0);
   const totalUsd = Number((selectedSumUsd + validInputUsd).toFixed(2));
 
   const parsedRate = Number(String(customRate).replace(',', '.'));
@@ -249,18 +257,62 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   });
 
   const handleAddPresetAmount = (amount) => {
-    setSelectedAmounts((prev) => [...prev, amount]);
+    setSelectedAmounts((prev) => [...prev, { amount, label: null }]);
   };
 
   const handleAddCustomAmount = () => {
     if (validInputUsd <= 0) return;
-    setSelectedAmounts((prev) => [...prev, Number(validInputUsd.toFixed(2))]);
+    setSelectedAmounts((prev) => [
+      ...prev,
+      { amount: Number(validInputUsd.toFixed(2)), label: null },
+    ]);
     setUsdInput('');
   };
 
   const handleRemoveSelectedAt = (idx) => {
     setSelectedAmounts((prev) => prev.filter((_, i) => i !== idx));
   };
+
+  const handleOpenProductsPicker = async () => {
+    setShowProductsPicker(true);
+    if (productos.length > 0) return;
+    setIsLoadingProducts(true);
+    try {
+      const res = await fetch('/api/productos', { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.productos)) {
+          setProductos(data.productos);
+        }
+      }
+    } catch {
+      // Ignora
+    } finally {
+      setIsLoadingProducts(false);
+    }
+  };
+
+  const handleSelectProduct = (prod) => {
+    const price = Number(prod.precio_usd);
+    if (price && !Number.isNaN(price) && price > 0) {
+      setSelectedAmounts((prev) => [...prev, { amount: price, label: prod.nombre }]);
+    }
+    setNoteInput((prev) => {
+      const trimmed = prev.trim();
+      if (!trimmed) return prod.nombre;
+      return `${trimmed}, ${prod.nombre}`;
+    });
+  };
+
+  const filteredProducts = productos.filter((p) => {
+    const q = productSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.nombre || '').toLowerCase().includes(q) ||
+      String(p.categoria || '').toLowerCase().includes(q) ||
+      String(p.descripcion || '').toLowerCase().includes(q)
+    );
+  });
 
   const handleRefreshBcv = async () => {
     setErrorMessage('');
@@ -625,31 +677,94 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
           <h1 className="calc-title">Calculadora BCV &amp; Ventas</h1>
 
           <form onSubmit={handleSaveSale} className="calc-form">
-            <div className="calc-presets" role="group" aria-label="Montos rápidos en USD">
-              {[1, 2, 3.5, 4, 4.5, 14, 15].map((preset) => (
+            {!showProductsPicker ? (
+              <div className="calc-presets" role="group" aria-label="Montos rápidos en USD">
+                {[1, 2, 3.5, 4, 4.5, 14, 15].map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className="calc-preset-btn"
+                    onClick={() => handleAddPresetAmount(preset)}
+                  >
+                    + ${preset}
+                  </button>
+                ))}
                 <button
-                  key={preset}
                   type="button"
-                  className="calc-preset-btn"
-                  onClick={() => handleAddPresetAmount(preset)}
+                  className="calc-products-toggle-btn"
+                  onClick={handleOpenProductsPicker}
                 >
-                  + ${preset}
+                  <Package size={14} />
+                  <span>Productos</span>
                 </button>
-              ))}
-            </div>
+              </div>
+            ) : (
+              <div className="calc-products-panel" aria-label="Selector de productos">
+                <div className="calc-products-head">
+                  <span className="calc-products-title">Seleccionar productos</span>
+                  <button
+                    type="button"
+                    className="calc-products-back-btn"
+                    onClick={() => {
+                      setShowProductsPicker(false);
+                      setProductSearch('');
+                    }}
+                  >
+                    ← Volver a precios
+                  </button>
+                </div>
+
+                <div className="calc-search-wrap">
+                  <Search size={15} />
+                  <input
+                    type="text"
+                    placeholder="Buscar producto..."
+                    value={productSearch}
+                    onChange={(e) => setProductSearch(e.target.value)}
+                    autoFocus
+                  />
+                </div>
+
+                {isLoadingProducts ? (
+                  <p className="calc-empty">Cargando productos...</p>
+                ) : filteredProducts.length === 0 ? (
+                  <p className="calc-empty">No se encontraron productos.</p>
+                ) : (
+                  <ul className="calc-products-list">
+                    {filteredProducts.map((prod) => (
+                      <li key={prod.id}>
+                        <button
+                          type="button"
+                          className="calc-product-row"
+                          onClick={() => handleSelectProduct(prod)}
+                        >
+                          <div className="calc-product-info">
+                            <strong>{prod.nombre}</strong>
+                            <span>{prod.categoria}</span>
+                          </div>
+                          <span className="calc-product-price">
+                            {prod.precio_usd ? `+ $${Number(prod.precio_usd)}` : '+ Nota'}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
 
             {selectedAmounts.length > 0 && (
               <div className="calc-selected-bar" aria-label="Montos seleccionados para sumar">
                 <div className="calc-selected-chips">
-                  {selectedAmounts.map((amt, idx) => (
+                  {selectedAmounts.map((item, idx) => (
                     <button
-                      key={`${amt}-${idx}`}
+                      key={`${item.amount}-${idx}`}
                       type="button"
                       className="calc-selected-chip"
                       onClick={() => handleRemoveSelectedAt(idx)}
                       title="Quitar este monto"
                     >
-                      ${amt} ×
+                      {item.label ? `${item.label} · $${item.amount}` : `$${item.amount}`} ×
                     </button>
                   ))}
                 </div>

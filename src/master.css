@@ -2640,6 +2640,147 @@ nav.delulu-top-nav .order:disabled,
   color: #777;
 }
 
+.calc-products-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  background: transparent;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s;
+}
+
+.calc-products-toggle-btn:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.calc-products-panel {
+  border: 1px solid var(--pink);
+  border-radius: 14px;
+  padding: 14px;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calc-products-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.calc-products-title {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pinkt);
+}
+
+.calc-products-back-btn {
+  border: 1px solid var(--pink);
+  border-radius: 999px;
+  padding: 5px 12px;
+  background: transparent;
+  color: var(--black);
+  font-family: var(--sans);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.calc-products-back-btn:hover {
+  background: var(--pink);
+  color: #fff;
+}
+
+.calc-search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pink);
+  background: var(--cream);
+  color: var(--pinkt);
+}
+
+.calc-search-wrap input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--black);
+  font-family: var(--sans);
+  font-size: 15px;
+  outline: none;
+}
+
+.calc-products-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  max-height: 230px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.calc-product-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(218, 138, 65, 0.35);
+  background: var(--cream);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.calc-product-row:hover {
+  border-color: var(--accent);
+  background: rgba(218, 138, 65, 0.08);
+}
+
+.calc-product-info strong {
+  display: block;
+  font-size: 14px;
+  color: var(--black);
+}
+
+.calc-product-info span {
+  display: block;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--pinkt);
+}
+
+.calc-product-price {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
 .calc-sale-usd-type {
   padding: 2px 8px;
   border-radius: 999px;
