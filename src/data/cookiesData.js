@@ -61,7 +61,7 @@ export const PAYMENT_METHODS_CONFIG = [
       },
     ],
     qrEnabled: true,
-    qrUrl: import.meta.env.VITE_BINANCE_QR || '/images/qr/binance-mariana.png',
+    qrUrl: import.meta.env.VITE_BINANCE_QR || '/images/qr/binance-mariana-sin-bordes.png',
   },
   {
     id: 'zelle',
