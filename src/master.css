@@ -2994,9 +2994,9 @@ nav.delulu-top-nav .order:disabled,
 
 .calc-history-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 14px;
   flex-wrap: wrap;
   margin-bottom: 16px;
 }
@@ -3017,8 +3017,11 @@ nav.delulu-top-nav .order:disabled,
 }
 
 .calc-download-btn {
+  width: 100%;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 9px 15px;
   border-radius: 999px;
@@ -3153,11 +3156,15 @@ nav.delulu-top-nav .order:disabled,
 .calc-history-actions {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
+  align-items: stretch;
   gap: 8px;
+  min-width: 220px;
 }
 
-.calc-details-btn {
+a.calc-details-btn,
+a.calc-details-btn:visited {
+  width: 100%;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3173,12 +3180,21 @@ nav.delulu-top-nav .order:disabled,
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: opacity 0.2s, transform 0.15s;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
 }
 
-.calc-details-btn:hover {
-  opacity: 0.9;
+a.calc-details-btn:hover,
+a.calc-details-btn:focus-visible {
+  background: #b51d36;
+  border-color: #b51d36;
+  color: #fff;
+  text-decoration: none;
   transform: translateY(-1px);
+}
+
+a.calc-refresh-btn:hover,
+a.calc-submit-btn:hover {
+  text-decoration: none;
 }
 
 /* Página /calculadora/detalles */
@@ -3438,6 +3454,7 @@ nav.delulu-top-nav .order:disabled,
     grid-template-columns: 1fr;
   }
   .calc-history-actions {
-    align-items: flex-start;
+    width: 100%;
+    align-items: stretch;
   }
 }

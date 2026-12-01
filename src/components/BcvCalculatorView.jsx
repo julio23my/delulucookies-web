@@ -23,6 +23,17 @@ import {
 
 const JWT_STORAGE_KEY = 'delulu_calc_jwt';
 
+function getCaracasDateStr(dateInput = new Date()) {
+  const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Caracas',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(d);
+}
+
 export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   // Estado de autenticación JWT
   const [authToken, setAuthToken] = useState(() => localStorage.getItem(JWT_STORAGE_KEY) || '');
@@ -508,20 +519,25 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     }
   };
 
+  const todayCaracasStr = getCaracasDateStr(new Date());
+  const todayVentas = ventas.filter(
+    (v) => getCaracasDateStr(v.timestamp) === todayCaracasStr
+  );
+
   const handleDownloadJson = () => {
-    const blob = new Blob([JSON.stringify(ventas, null, 2) + '\n'], {
+    const blob = new Blob([JSON.stringify(todayVentas, null, 2) + '\n'], {
       type: 'application/json;charset=utf-8',
     });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = 'ventas.json';
+    a.download = `ventas-${todayCaracasStr}.json`;
     a.click();
     URL.revokeObjectURL(url);
   };
 
-  const totalSalesUsd = ventas.reduce((sum, v) => sum + (Number(v.montoUsd) || 0), 0);
-  const totalSalesBs = ventas.reduce((sum, v) => sum + (Number(v.montoBs) || 0), 0);
+  const totalSalesUsd = todayVentas.reduce((sum, v) => sum + (Number(v.montoUsd) || 0), 0);
+  const totalSalesBs = todayVentas.reduce((sum, v) => sum + (Number(v.montoBs) || 0), 0);
 
   // Pantalla de carga inicial / Login JWT
   if (isCheckingAuth || !currentUser) {
@@ -1029,9 +1045,9 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
         <section className="calc-card calc-history-card" aria-label="Registro de Ventas">
           <div className="calc-history-head">
             <div>
-              <h2>Registro de Ventas ({ventas.length})</h2>
+              <h2>Registro de Ventas de Hoy ({todayVentas.length})</h2>
               <p className="calc-storage-note">
-                Base de datos SQLite (data/ventas.db)
+                Solo ventas del día ({todayCaracasStr.split('-').reverse().join('/')})
               </p>
             </div>
 
@@ -1040,7 +1056,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                 type="button"
                 className="calc-download-btn"
                 onClick={handleDownloadJson}
-                disabled={ventas.length === 0}
+                disabled={todayVentas.length === 0}
               >
                 <Download size={15} />
                 <span>Exportar JSON</span>
@@ -1072,11 +1088,11 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
 
           {isLoading ? (
             <p className="calc-empty">Cargando ventas...</p>
-          ) : ventas.length === 0 ? (
-            <p className="calc-empty">Aún no hay ventas registradas.</p>
+          ) : todayVentas.length === 0 ? (
+            <p className="calc-empty">Aún no hay ventas registradas hoy.</p>
           ) : (
             <ul className="calc-sales-list">
-              {ventas.map((v) => (
+              {todayVentas.map((v) => (
                 <li key={v.id} className="calc-sale-item">
                   <div className="calc-sale-main">
                     <div className="calc-sale-amounts">
