@@ -1,10 +1,39 @@
-import React, { useState, useEffect } from 'react';
-import { Download, Trash2, Check, Copy, RotateCcw, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Download,
+  Trash2,
+  Check,
+  Copy,
+  RotateCcw,
+  RefreshCw,
+  LogOut,
+  UserPlus,
+  Lock,
+} from 'lucide-react';
 import { ENV_CONFIG, formatCookiePrice } from '../data/cookiesData';
 
-const LOCAL_STORAGE_KEY = 'delulu_ventas_json';
+const JWT_STORAGE_KEY = 'delulu_calc_jwt';
 
 export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
+  // Estado de autenticación JWT
+  const [authToken, setAuthToken] = useState(() => localStorage.getItem(JWT_STORAGE_KEY) || '');
+  const [currentUser, setCurrentUser] = useState(null);
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [loginUsername, setLoginUsername] = useState('');
+  const [loginPassword, setLoginPassword] = useState('');
+  const [loginError, setLoginError] = useState('');
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
+
+  // Gestión de usuarios (solo admin)
+  const [showUsersPanel, setShowUsersPanel] = useState(false);
+  const [usersList, setUsersList] = useState([]);
+  const [newUsername, setNewUsername] = useState('');
+  const [newDisplayName, setNewDisplayName] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [newRole, setNewRole] = useState('staff');
+  const [userFormMsg, setUserFormMsg] = useState('');
+
+  // Calculadora y ventas
   const [usdInput, setUsdInput] = useState('');
   const [selectedAmounts, setSelectedAmounts] = useState([]);
   const [customRate, setCustomRate] = useState(String(bcvRate || ENV_CONFIG.bcvFallbackRate));
@@ -14,58 +43,182 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [tipoDolares, setTipoDolares] = useState('Efectivo');
 
   const [ventas, setVentas] = useState([]);
-  const [storageMode, setStorageMode] = useState('server'); // 'server' | 'local'
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [isRefreshingBcv, setIsRefreshingBcv] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedBs, setCopiedBs] = useState(false);
 
-  // Sincroniza tasa BCV cuando llega del servidor
   useEffect(() => {
     if (bcvRate) {
       setCustomRate(String(bcvRate));
     }
   }, [bcvRate]);
 
-  // Carga inicial de ventas desde /api/ventas (con respaldo en localStorage si es dev local)
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem(JWT_STORAGE_KEY);
+    setAuthToken('');
+    setCurrentUser(null);
+    setVentas([]);
+    setShowUsersPanel(false);
+  }, []);
+
+  const loadSales = useCallback(
+    async (token) => {
+      if (!token) return;
+      setIsLoading(true);
+      try {
+        const res = await fetch('/api/ventas', {
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.status === 401) {
+          handleLogout();
+          return;
+        }
+        if (res.ok) {
+          const data = await res.json();
+          if (Array.isArray(data?.ventas)) {
+            setVentas(data.ventas);
+          }
+        }
+      } catch {
+        setErrorMessage('No se pudo conectar con la base de datos SQLite.');
+      } finally {
+        setIsLoading(false);
+      }
+    },
+    [handleLogout]
+  );
+
+  // Verifica el JWT guardado al entrar a /calculadora
   useEffect(() => {
     let isMounted = true;
 
-    async function loadSales() {
+    async function verifySession() {
+      if (!authToken) {
+        if (isMounted) setIsCheckingAuth(false);
+        return;
+      }
+
       try {
-        const res = await fetch('/api/ventas', { cache: 'no-store' });
+        const res = await fetch('/api/auth/me', {
+          cache: 'no-store',
+          headers: { Authorization: `Bearer ${authToken}` },
+        });
         if (res.ok) {
           const data = await res.json();
-          if (isMounted && Array.isArray(data?.ventas)) {
-            setVentas(data.ventas);
-            setStorageMode('server');
-            setIsLoading(false);
+          if (isMounted && data?.user) {
+            setCurrentUser(data.user);
+            setIsCheckingAuth(false);
+            loadSales(authToken);
             return;
           }
         }
       } catch {
-        // Fallback a localStorage en modo local sin backend
+        // Error de red o token inválido
       }
 
       if (isMounted) {
-        try {
-          const cached = JSON.parse(localStorage.getItem(LOCAL_STORAGE_KEY) || '[]');
-          setVentas(Array.isArray(cached) ? cached : []);
-        } catch {
-          setVentas([]);
-        }
-        setStorageMode('local');
-        setIsLoading(false);
+        localStorage.removeItem(JWT_STORAGE_KEY);
+        setAuthToken('');
+        setCurrentUser(null);
+        setIsCheckingAuth(false);
       }
     }
 
-    loadSales();
+    verifySession();
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [authToken, loadSales]);
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setLoginError('');
+    setIsLoggingIn(true);
+
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          username: loginUsername.trim(),
+          password: loginPassword,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data?.token) {
+        setLoginError(data.error || 'No se pudo iniciar sesión.');
+        setIsLoggingIn(false);
+        return;
+      }
+
+      localStorage.setItem(JWT_STORAGE_KEY, data.token);
+      setAuthToken(data.token);
+      setCurrentUser(data.user);
+      setLoginPassword('');
+      setIsLoggingIn(false);
+    } catch {
+      setLoginError('Error de conexión con el servidor.');
+      setIsLoggingIn(false);
+    }
+  };
+
+  const loadUsers = async () => {
+    if (!authToken || currentUser?.role !== 'admin') return;
+    try {
+      const res = await fetch('/api/users', {
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.users)) setUsersList(data.users);
+      }
+    } catch {
+      // Ignora
+    }
+  };
+
+  const handleToggleUsersPanel = () => {
+    const next = !showUsersPanel;
+    setShowUsersPanel(next);
+    if (next) loadUsers();
+  };
+
+  const handleCreateUser = async (e) => {
+    e.preventDefault();
+    setUserFormMsg('');
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
+        body: JSON.stringify({
+          username: newUsername.trim(),
+          displayName: newDisplayName.trim(),
+          password: newPassword,
+          role: newRole,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setUserFormMsg(data.error || 'No se pudo crear el usuario.');
+        return;
+      }
+      setUsersList(data.users || []);
+      setNewUsername('');
+      setNewDisplayName('');
+      setNewPassword('');
+      setNewRole('staff');
+      setUserFormMsg('Usuario creado correctamente.');
+    } catch {
+      setUserFormMsg('Error de red al crear usuario.');
+    }
+  };
 
   const parsedInputUsd = Number(String(usdInput).replace(',', '.'));
   const validInputUsd = !Number.isNaN(parsedInputUsd) && parsedInputUsd > 0 ? parsedInputUsd : 0;
@@ -76,6 +229,11 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const isValidAmount = totalUsd > 0;
   const isValidRate = !Number.isNaN(parsedRate) && parsedRate > 0;
   const calculatedBs = isValidAmount && isValidRate ? totalUsd * parsedRate : 0;
+
+  const formattedBs = calculatedBs.toLocaleString('es-VE', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
 
   const handleAddPresetAmount = (amount) => {
     setSelectedAmounts((prev) => [...prev, amount]);
@@ -97,7 +255,14 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     setIsRefreshingBcv(true);
 
     try {
-      const res = await fetch('/api/bcv/refresh', { method: 'POST' });
+      const res = await fetch('/api/bcv/refresh', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${authToken}` },
+      });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         if (data?.rate && !Number.isNaN(Number(data.rate))) {
@@ -111,35 +276,12 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
         }
       }
     } catch {
-      // Fallback: re-leer /bcv-rate.json sin caché
-    }
-
-    try {
-      const localRes = await fetch('/bcv-rate.json', { cache: 'no-store' });
-      if (localRes.ok) {
-        const localData = await localRes.json();
-        if (localData?.rate && !Number.isNaN(Number(localData.rate))) {
-          const nextRate = Number(localData.rate);
-          setCustomRate(String(nextRate));
-          if (onBcvRateUpdated) onBcvRateUpdated(nextRate);
-          setStatusMessage(`Tasa BCV leída: Bs. ${nextRate.toFixed(2)}`);
-          setTimeout(() => setStatusMessage(''), 3000);
-          setIsRefreshingBcv(false);
-          return;
-        }
-      }
-    } catch {
-      // Ignora
+      // Fallback
     }
 
     setErrorMessage('No se pudo actualizar la tasa BCV en este momento.');
     setIsRefreshingBcv(false);
   };
-
-  const formattedBs = calculatedBs.toLocaleString('es-VE', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 
   const handleDigitsChange = (e) => {
     const onlyDigits = e.target.value.replace(/\D/g, '').slice(0, 4);
@@ -153,7 +295,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
       setCopiedBs(true);
       setTimeout(() => setCopiedBs(false), 1800);
     } catch {
-      // Ignora si el portapapeles no está disponible
+      // Ignora
     }
   };
 
@@ -180,7 +322,10 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     try {
       const res = await fetch('/api/ventas', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${authToken}`,
+        },
         body: JSON.stringify({
           montoUsd: totalUsd,
           tasaBcv: Number(parsedRate.toFixed(2)),
@@ -191,101 +336,56 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
         }),
       });
 
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
+
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.ventas)) {
           setVentas(data.ventas);
-          setStorageMode('server');
           setUsdInput('');
           setSelectedAmounts([]);
           setLast4Digits('');
           setNoteInput('');
           setPagoEnDolares(false);
           setTipoDolares('Efectivo');
-          setStatusMessage('Venta guardada en ventas.json');
+          setStatusMessage('Venta guardada en SQLite');
           setIsSaving(false);
           setTimeout(() => setStatusMessage(''), 3000);
           return;
         }
       } else {
         const errData = await res.json().catch(() => ({}));
-        setErrorMessage(errData.error || 'No se pudo guardar la venta en el servidor.');
-        setIsSaving(false);
-        return;
+        setErrorMessage(errData.error || 'No se pudo guardar la venta.');
       }
     } catch {
-      // Fallback local si no hay API disponible
+      setErrorMessage('Error de conexión con el servidor.');
+    } finally {
+      setIsSaving(false);
     }
-
-    const now = new Date();
-    const fechaVe = now.toLocaleDateString('es-VE', {
-      timeZone: 'America/Caracas',
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-    });
-    const horaVe = now.toLocaleTimeString('es-VE', {
-      timeZone: 'America/Caracas',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-      hour12: true,
-    });
-    const uuid =
-      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-        ? crypto.randomUUID()
-        : `venta-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
-
-    const localSale = {
-      id: uuid,
-      uuid,
-      timestamp: now.toISOString(),
-      fecha: fechaVe,
-      hora: horaVe,
-      fechaHoraExacta: `${fechaVe} ${horaVe}`,
-      montoUsd: totalUsd,
-      tasaBcv: Number(parsedRate.toFixed(2)),
-      montoBs: Number(calculatedBs.toFixed(2)),
-      pagoEnDolares,
-      tipoDolares: pagoEnDolares ? tipoDolares : null,
-      ultimos4Digitos: last4Digits || null,
-      nota: noteInput.trim() || null,
-    };
-
-    const nextVentas = [localSale, ...ventas];
-    setVentas(nextVentas);
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextVentas));
-    setStorageMode('local');
-    setUsdInput('');
-    setSelectedAmounts([]);
-    setLast4Digits('');
-    setNoteInput('');
-    setPagoEnDolares(false);
-    setTipoDolares('Efectivo');
-    setStatusMessage('Venta guardada en JSON local');
-    setIsSaving(false);
-    setTimeout(() => setStatusMessage(''), 3000);
   };
 
   const handleDeleteSale = async (id) => {
     try {
       const res = await fetch(`/api/ventas/${encodeURIComponent(id)}`, {
         method: 'DELETE',
+        headers: { Authorization: `Bearer ${authToken}` },
       });
+      if (res.status === 401) {
+        handleLogout();
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data?.ventas)) {
           setVentas(data.ventas);
-          return;
         }
       }
     } catch {
-      // Fallback local
+      setErrorMessage('No se pudo eliminar el registro.');
     }
-
-    const nextVentas = ventas.filter((v) => v.id !== id);
-    setVentas(nextVentas);
-    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextVentas));
   };
 
   const handleDownloadJson = () => {
@@ -302,6 +402,72 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
 
   const totalSalesUsd = ventas.reduce((sum, v) => sum + (Number(v.montoUsd) || 0), 0);
   const totalSalesBs = ventas.reduce((sum, v) => sum + (Number(v.montoBs) || 0), 0);
+
+  // Pantalla de carga inicial / Login JWT
+  if (isCheckingAuth || !currentUser) {
+    return (
+      <div className="calc-page">
+        <div className="calc-wrap">
+          <header className="calc-header">
+            <a href="/" className="delulu-brand" aria-label="Volver al inicio">
+              <img
+                src="/images/DELULU - transparent.png"
+                alt={ENV_CONFIG.brandName}
+                className="delulu-logo-img"
+              />
+            </a>
+          </header>
+
+          <section className="calc-card calc-login-card" aria-label="Acceso a Calculadora">
+            <div className="calc-kicker">
+              <Lock size={12} style={{ verticalAlign: '-1px', marginRight: '6px' }} />
+              Acceso Privado · Control de Caja
+            </div>
+            <h1 className="calc-title">Iniciar Sesión</h1>
+
+            {isCheckingAuth ? (
+              <p className="calc-empty">Verificando sesión...</p>
+            ) : (
+              <form onSubmit={handleLogin} className="calc-form">
+                <label className="calc-field">
+                  <span>Usuario</span>
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    placeholder="Ej. delulu"
+                    value={loginUsername}
+                    onChange={(e) => setLoginUsername(e.target.value)}
+                    autoFocus
+                  />
+                </label>
+
+                <label className="calc-field">
+                  <span>Contraseña</span>
+                  <input
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                  />
+                </label>
+
+                {loginError && <p className="calc-msg is-error">{loginError}</p>}
+
+                <button
+                  type="submit"
+                  className="calc-submit-btn"
+                  disabled={isLoggingIn || !loginUsername.trim() || !loginPassword}
+                >
+                  {isLoggingIn ? 'Ingresando...' : 'Entrar a Calculadora'}
+                </button>
+              </form>
+            )}
+          </section>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="calc-page">
@@ -328,8 +494,100 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               <RefreshCw size={14} className={isRefreshingBcv ? 'spin' : ''} />
               <span>{isRefreshingBcv ? 'Actualizando...' : 'Actualizar BCV'}</span>
             </button>
+            <div className="calc-user-pill">
+              <span>{currentUser.name}</span>
+              {currentUser.role === 'admin' && (
+                <button
+                  type="button"
+                  className="calc-icon-btn"
+                  onClick={handleToggleUsersPanel}
+                  title="Gestionar usuarios"
+                >
+                  <UserPlus size={14} />
+                </button>
+              )}
+              <button
+                type="button"
+                className="calc-icon-btn"
+                onClick={handleLogout}
+                title="Cerrar sesión"
+              >
+                <LogOut size={14} />
+              </button>
+            </div>
           </div>
         </header>
+
+        {showUsersPanel && currentUser.role === 'admin' && (
+          <section className="calc-card" aria-label="Gestión de Usuarios">
+            <div className="calc-kicker">Administración · JWT + SQLite</div>
+            <h2 className="calc-title" style={{ fontSize: '22px' }}>
+              Usuarios con acceso
+            </h2>
+
+            <form onSubmit={handleCreateUser} className="calc-form">
+              <div className="calc-grid">
+                <label className="calc-field">
+                  <span>Usuario</span>
+                  <input
+                    type="text"
+                    placeholder="Ej. caja1"
+                    value={newUsername}
+                    onChange={(e) => setNewUsername(e.target.value)}
+                  />
+                </label>
+                <label className="calc-field">
+                  <span>Nombre visible</span>
+                  <input
+                    type="text"
+                    placeholder="Ej. Mariana"
+                    value={newDisplayName}
+                    onChange={(e) => setNewDisplayName(e.target.value)}
+                  />
+                </label>
+                <label className="calc-field">
+                  <span>Contraseña (mín. 6)</span>
+                  <input
+                    type="password"
+                    placeholder="••••••••"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </label>
+                <label className="calc-field">
+                  <span>Rol</span>
+                  <select
+                    className="calc-select"
+                    value={newRole}
+                    onChange={(e) => setNewRole(e.target.value)}
+                  >
+                    <option value="staff">Caja / Staff</option>
+                    <option value="admin">Administrador</option>
+                  </select>
+                </label>
+              </div>
+              {userFormMsg && <p className="calc-msg is-ok">{userFormMsg}</p>}
+              <button type="submit" className="calc-submit-btn">
+                Crear Usuario
+              </button>
+            </form>
+
+            {usersList.length > 0 && (
+              <ul className="calc-sales-list" style={{ marginTop: '14px' }}>
+                {usersList.map((u) => (
+                  <li key={u.id} className="calc-sale-item">
+                    <div>
+                      <strong>{u.display_name}</strong>{' '}
+                      <span className="calc-sale-meta" style={{ display: 'inline' }}>
+                        (@{u.username} · {u.role})
+                      </span>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
 
         <section className="calc-card" aria-label="Calculadora BCV y Registro de Ventas">
           <div className="calc-kicker">Herramienta Interna · Control de Caja</div>
@@ -504,7 +762,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               className="calc-submit-btn"
               disabled={isSaving || !isValidAmount || !isValidRate}
             >
-              {isSaving ? 'Guardando...' : 'Guardar venta en JSON'}
+              {isSaving ? 'Guardando...' : 'Guardar venta en SQLite'}
             </button>
           </form>
         </section>
@@ -514,9 +772,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
             <div>
               <h2>Registro de Ventas ({ventas.length})</h2>
               <p className="calc-storage-note">
-                {storageMode === 'server'
-                  ? 'Guardado en servidor (data/ventas.json)'
-                  : 'Modo local (localStorage)'}
+                Base de datos SQLite (data/ventas.db)
               </p>
             </div>
 
@@ -527,7 +783,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               disabled={ventas.length === 0}
             >
               <Download size={15} />
-              <span>Descargar JSON</span>
+              <span>Exportar JSON</span>
             </button>
           </div>
 
@@ -581,6 +837,9 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                         <span className="calc-sale-ref">Ref: ****{v.ultimos4Digitos}</span>
                       )}
                       {v.nota && <span className="calc-sale-note">{v.nota}</span>}
+                      {v.usuarioNombre && (
+                        <span className="calc-sale-ref">Por: {v.usuarioNombre}</span>
+                      )}
                       <span className="calc-sale-uuid" title={v.uuid || v.id}>
                         UUID: {v.uuid || v.id}
                       </span>

@@ -1,49 +1,251 @@
 #!/usr/bin/env node
 /**
- * Servidor HTTP ligero (sin dependencias) para persistir registros de ventas en data/ventas.json.
- * Escucha en 127.0.0.1:3001 y es proxied por Nginx en /api/ventas.
+ * Servidor HTTP ligero con SQLite (node:sqlite) y autenticación JWT (HS256)
+ * para la calculadora BCV, usuarios y registro de ventas en data/ventas.db.
+ * Escucha en 127.0.0.1:3001 y es proxied por Nginx en /api/.
  */
 
 import http from 'node:http';
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
+import fsSync from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
 
 const execFileAsync = promisify(execFile);
-
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
-const SALES_FILE = path.join(DATA_DIR, 'ventas.json');
+const DB_PATH = path.join(DATA_DIR, 'ventas.db');
+const LEGACY_JSON_PATH = path.join(DATA_DIR, 'ventas.json');
+const SECRET_PATH = path.join(DATA_DIR, '.jwt-secret');
 const PORT = Number(process.env.SALES_PORT) || 3001;
+const JWT_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 días
 
-async function ensureSalesFile() {
-  await fs.mkdir(DATA_DIR, { recursive: true });
+fsSync.mkdirSync(DATA_DIR, { recursive: true });
+
+function getOrCreateJwtSecret() {
+  if (process.env.JWT_SECRET && process.env.JWT_SECRET.length >= 16) {
+    return process.env.JWT_SECRET;
+  }
   try {
-    await fs.access(SALES_FILE);
+    if (fsSync.existsSync(SECRET_PATH)) {
+      const existing = fsSync.readFileSync(SECRET_PATH, 'utf8').trim();
+      if (existing.length >= 32) return existing;
+    }
   } catch {
-    await fs.writeFile(SALES_FILE, '[]\n', 'utf8');
+    // Genera uno nuevo
+  }
+  const generated = crypto.randomBytes(48).toString('hex');
+  fsSync.writeFileSync(SECRET_PATH, generated + '\n', { mode: 0o600 });
+  return generated;
+}
+
+const JWT_SECRET = getOrCreateJwtSecret();
+
+// ============================================================================
+// BASE DE DATOS SQLITE (usuarios y ventas)
+// ============================================================================
+const db = new DatabaseSync(DB_PATH);
+db.exec(`
+  PRAGMA journal_mode = WAL;
+  PRAGMA foreign_keys = ON;
+
+  CREATE TABLE IF NOT EXISTS usuarios (
+    id TEXT PRIMARY KEY,
+    username TEXT UNIQUE NOT NULL,
+    display_name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    role TEXT NOT NULL DEFAULT 'staff',
+    active INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS ventas (
+    id TEXT PRIMARY KEY,
+    uuid TEXT NOT NULL,
+    timestamp TEXT NOT NULL,
+    fecha TEXT NOT NULL,
+    hora TEXT NOT NULL,
+    fecha_hora_exacta TEXT NOT NULL,
+    monto_usd REAL NOT NULL,
+    tasa_bcv REAL NOT NULL,
+    monto_bs REAL NOT NULL,
+    pago_en_dolares INTEGER NOT NULL DEFAULT 0,
+    tipo_dolares TEXT,
+    ultimos_4_digitos TEXT,
+    nota TEXT,
+    usuario_id TEXT,
+    usuario_nombre TEXT
+  );
+`);
+
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+function verifyPassword(password, storedHash) {
+  const [salt, keyHex] = String(storedHash).split(':');
+  if (!salt || !keyHex) return false;
+  const derived = crypto.scryptSync(password, salt, 64);
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  if (derived.length !== keyBuf.length) return false;
+  return crypto.timingSafeEqual(derived, keyBuf);
+}
+
+// Semilla inicial de usuario administrador si no existe ninguno
+const userCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM usuarios').get();
+if (userCountRow.cnt === 0) {
+  const adminUser = (process.env.DELULU_ADMIN_USER || 'delulu').trim().toLowerCase();
+  const adminPass = process.env.DELULU_ADMIN_PASS || 'Delulu2026!';
+  const adminId = crypto.randomUUID();
+  db.prepare(
+    `INSERT INTO usuarios (id, username, display_name, password_hash, role, active, created_at)
+     VALUES (?, ?, ?, ?, 'admin', 1, ?)`
+  ).run(adminId, adminUser, 'Administrador', hashPassword(adminPass), new Date().toISOString());
+  console.log(`Usuario inicial creado: "${adminUser}"`);
+}
+
+// Migración automática de ventas previas en data/ventas.json si la tabla está vacía
+const salesCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM ventas').get();
+if (salesCountRow.cnt === 0 && fsSync.existsSync(LEGACY_JSON_PATH)) {
+  try {
+    const raw = fsSync.readFileSync(LEGACY_JSON_PATH, 'utf8');
+    const legacy = JSON.parse(raw);
+    if (Array.isArray(legacy) && legacy.length > 0) {
+      const insertStmt = db.prepare(
+        `INSERT OR IGNORE INTO ventas
+         (id, uuid, timestamp, fecha, hora, fecha_hora_exacta, monto_usd, tasa_bcv, monto_bs, pago_en_dolares, tipo_dolares, ultimos_4_digitos, nota, usuario_id, usuario_nombre)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      );
+      for (const v of legacy) {
+        const id = v.uuid || v.id || crypto.randomUUID();
+        const fecha = v.fecha || '';
+        const hora = v.hora || '';
+        insertStmt.run(
+          id,
+          v.uuid || id,
+          v.timestamp || new Date().toISOString(),
+          fecha,
+          hora,
+          v.fechaHoraExacta || `${fecha} ${hora}`.trim(),
+          Number(v.montoUsd) || 0,
+          Number(v.tasaBcv) || 0,
+          Number(v.montoBs) || 0,
+          v.pagoEnDolares ? 1 : 0,
+          v.tipoDolares || null,
+          v.ultimos4Digitos || null,
+          v.nota || null,
+          v.usuarioId || null,
+          v.usuarioNombre || null
+        );
+      }
+      console.log(`Migradas ${legacy.length} ventas desde ventas.json a SQLite.`);
+    }
+  } catch (err) {
+    console.warn('No se pudo migrar ventas.json:', err.message);
   }
 }
 
-async function readSales() {
-  await ensureSalesFile();
+// ============================================================================
+// JWT HS256 (sin dependencias externas)
+// ============================================================================
+function base64UrlEncode(input) {
+  return Buffer.from(input).toString('base64url');
+}
+
+function signJwt(payload) {
+  const header = base64UrlEncode(JSON.stringify({ alg: 'HS256', typ: 'JWT' }));
+  const nowSec = Math.floor(Date.now() / 1000);
+  const fullPayload = {
+    ...payload,
+    iat: nowSec,
+    exp: nowSec + JWT_TTL_SECONDS,
+  };
+  const body = base64UrlEncode(JSON.stringify(fullPayload));
+  const signature = crypto
+    .createHmac('sha256', JWT_SECRET)
+    .update(`${header}.${body}`)
+    .digest('base64url');
+  return `${header}.${body}.${signature}`;
+}
+
+function verifyJwt(token) {
   try {
-    const raw = await fs.readFile(SALES_FILE, 'utf8');
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    const parts = String(token || '').split('.');
+    if (parts.length !== 3) return null;
+    const [header, body, sig] = parts;
+    const expectedSig = crypto
+      .createHmac('sha256', JWT_SECRET)
+      .update(`${header}.${body}`)
+      .digest('base64url');
+    const sigBuf = Buffer.from(sig);
+    const expBuf = Buffer.from(expectedSig);
+    if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+      return null;
+    }
+    const payload = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
+    if (!payload?.exp || Math.floor(Date.now() / 1000) > payload.exp) {
+      return null;
+    }
+    return payload;
   } catch {
-    return [];
+    return null;
   }
 }
 
-async function writeSales(sales) {
-  await ensureSalesFile();
-  await fs.writeFile(SALES_FILE, JSON.stringify(sales, null, 2) + '\n', 'utf8');
+function requireAuth(req, res) {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  const decoded = verifyJwt(token);
+  if (!decoded) {
+    sendJson(res, 401, { ok: false, error: 'Sesión inválida o expirada. Inicia sesión.' });
+    return null;
+  }
+  const user = db
+    .prepare('SELECT id, username, display_name, role, active FROM usuarios WHERE id = ?')
+    .get(decoded.sub);
+  if (!user || !user.active) {
+    sendJson(res, 401, { ok: false, error: 'Usuario inactivo o no encontrado.' });
+    return null;
+  }
+  return {
+    id: user.id,
+    username: user.username,
+    name: user.display_name,
+    role: user.role,
+  };
+}
+
+function mapSaleRow(row) {
+  return {
+    id: row.id,
+    uuid: row.uuid,
+    timestamp: row.timestamp,
+    fecha: row.fecha,
+    hora: row.hora,
+    fechaHoraExacta: row.fecha_hora_exacta,
+    montoUsd: row.monto_usd,
+    tasaBcv: row.tasa_bcv,
+    montoBs: row.monto_bs,
+    pagoEnDolares: Boolean(row.pago_en_dolares),
+    tipoDolares: row.tipo_dolares,
+    ultimos4Digitos: row.ultimos_4_digitos,
+    nota: row.nota,
+    usuarioId: row.usuario_id,
+    usuarioNombre: row.usuario_nombre,
+  };
+}
+
+function listAllSales() {
+  const rows = db.prepare('SELECT * FROM ventas ORDER BY timestamp DESC').all();
+  return rows.map(mapSaleRow);
 }
 
 function sendJson(res, status, payload) {
@@ -73,7 +275,116 @@ const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '').split('?')[0];
 
   try {
+    // =========================================================================
+    // AUTH ENDPOINTS
+    // =========================================================================
+    if (req.method === 'POST' && urlPath === '/api/auth/login') {
+      const rawBody = await readRequestBody(req);
+      const data = JSON.parse(rawBody || '{}');
+      const username = String(data.username || '').trim().toLowerCase();
+      const password = String(data.password || '');
+
+      if (!username || !password) {
+        return sendJson(res, 400, { ok: false, error: 'Ingresa usuario y contraseña.' });
+      }
+
+      const user = db
+        .prepare('SELECT * FROM usuarios WHERE username = ?')
+        .get(username);
+
+      if (!user || !user.active || !verifyPassword(password, user.password_hash)) {
+        return sendJson(res, 401, { ok: false, error: 'Usuario o contraseña incorrectos.' });
+      }
+
+      const token = signJwt({
+        sub: user.id,
+        username: user.username,
+        name: user.display_name,
+        role: user.role,
+      });
+
+      return sendJson(res, 200, {
+        ok: true,
+        token,
+        user: {
+          id: user.id,
+          username: user.username,
+          name: user.display_name,
+          role: user.role,
+        },
+      });
+    }
+
+    if (req.method === 'GET' && urlPath === '/api/auth/me') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+      return sendJson(res, 200, { ok: true, user });
+    }
+
+    // =========================================================================
+    // GESTIÓN DE USUARIOS (solo admin)
+    // =========================================================================
+    if (req.method === 'GET' && urlPath === '/api/users') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+      if (user.role !== 'admin') {
+        return sendJson(res, 403, { ok: false, error: 'Acceso restringido a administradores.' });
+      }
+      const users = db
+        .prepare('SELECT id, username, display_name, role, active, created_at FROM usuarios ORDER BY created_at ASC')
+        .all();
+      return sendJson(res, 200, { ok: true, users });
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/users') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+      if (user.role !== 'admin') {
+        return sendJson(res, 403, { ok: false, error: 'Acceso restringido a administradores.' });
+      }
+      const rawBody = await readRequestBody(req);
+      const data = JSON.parse(rawBody || '{}');
+      const username = String(data.username || '').trim().toLowerCase();
+      const displayName = String(data.displayName || '').trim() || username;
+      const password = String(data.password || '');
+      const role = data.role === 'admin' ? 'admin' : 'staff';
+
+      if (!/^[a-z0-9._-]{3,32}$/.test(username)) {
+        return sendJson(res, 400, {
+          ok: false,
+          error: 'El usuario debe tener 3-32 caracteres (letras, números, . _ -).',
+        });
+      }
+      if (password.length < 6) {
+        return sendJson(res, 400, {
+          ok: false,
+          error: 'La contraseña debe tener al menos 6 caracteres.',
+        });
+      }
+
+      const existing = db.prepare('SELECT id FROM usuarios WHERE username = ?').get(username);
+      if (existing) {
+        return sendJson(res, 409, { ok: false, error: 'Ese usuario ya existe.' });
+      }
+
+      const newId = crypto.randomUUID();
+      db.prepare(
+        `INSERT INTO usuarios (id, username, display_name, password_hash, role, active, created_at)
+         VALUES (?, ?, ?, ?, ?, 1, ?)`
+      ).run(newId, username, displayName, hashPassword(password), role, new Date().toISOString());
+
+      const users = db
+        .prepare('SELECT id, username, display_name, role, active, created_at FROM usuarios ORDER BY created_at ASC')
+        .all();
+      return sendJson(res, 201, { ok: true, users });
+    }
+
+    // =========================================================================
+    // BCV REFRESH (protegido por JWT)
+    // =========================================================================
     if (req.method === 'POST' && urlPath === '/api/bcv/refresh') {
+      const user = requireAuth(req, res);
+      if (!user) return;
       const scriptPath = path.join(ROOT_DIR, 'scripts', 'update-bcv-rate.mjs');
       await execFileAsync(process.execPath, [scriptPath], { cwd: ROOT_DIR, timeout: 15000 });
       const publicJson = path.join(ROOT_DIR, 'public', 'bcv-rate.json');
@@ -89,12 +400,19 @@ const server = http.createServer(async (req, res) => {
       return sendJson(res, 200, { ok: true, ...payload });
     }
 
+    // =========================================================================
+    // VENTAS SQLITE (protegido por JWT)
+    // =========================================================================
     if (req.method === 'GET' && urlPath === '/api/ventas') {
-      const ventas = await readSales();
-      return sendJson(res, 200, { ok: true, ventas });
+      const user = requireAuth(req, res);
+      if (!user) return;
+      return sendJson(res, 200, { ok: true, ventas: listAllSales() });
     }
 
     if (req.method === 'POST' && urlPath === '/api/ventas') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+
       const rawBody = await readRequestBody(req);
       const data = JSON.parse(rawBody || '{}');
       const montoUsd = Number(data.montoUsd);
@@ -145,35 +463,42 @@ const server = http.createServer(async (req, res) => {
 
       const uuid = crypto.randomUUID();
       const montoBs = Number((montoUsd * tasaBcv).toFixed(2));
-      const nuevaVenta = {
-        id: uuid,
+      const fechaHoraExacta = `${fechaVe} ${horaVe}`;
+      const nota = typeof data.nota === 'string' && data.nota.trim() ? data.nota.trim() : null;
+
+      db.prepare(
+        `INSERT INTO ventas
+         (id, uuid, timestamp, fecha, hora, fecha_hora_exacta, monto_usd, tasa_bcv, monto_bs, pago_en_dolares, tipo_dolares, ultimos_4_digitos, nota, usuario_id, usuario_nombre)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      ).run(
         uuid,
-        timestamp: now.toISOString(),
-        fecha: fechaVe,
-        hora: horaVe,
-        fechaHoraExacta: `${fechaVe} ${horaVe}`,
-        montoUsd: Number(montoUsd.toFixed(2)),
-        tasaBcv: Number(tasaBcv.toFixed(2)),
+        uuid,
+        now.toISOString(),
+        fechaVe,
+        horaVe,
+        fechaHoraExacta,
+        Number(montoUsd.toFixed(2)),
+        Number(tasaBcv.toFixed(2)),
         montoBs,
-        pagoEnDolares,
+        pagoEnDolares ? 1 : 0,
         tipoDolares,
-        ultimos4Digitos: rawDigits || null,
-        nota: typeof data.nota === 'string' && data.nota.trim() ? data.nota.trim() : null,
-      };
+        rawDigits || null,
+        nota,
+        user.id,
+        user.name
+      );
 
-      const ventas = await readSales();
-      const updated = [nuevaVenta, ...ventas];
-      await writeSales(updated);
-
-      return sendJson(res, 201, { ok: true, venta: nuevaVenta, ventas: updated });
+      const ventas = listAllSales();
+      const venta = ventas[0];
+      return sendJson(res, 201, { ok: true, venta, ventas });
     }
 
     if (req.method === 'DELETE' && urlPath.startsWith('/api/ventas/')) {
+      const user = requireAuth(req, res);
+      if (!user) return;
       const id = decodeURIComponent(urlPath.slice('/api/ventas/'.length));
-      const ventas = await readSales();
-      const updated = ventas.filter((v) => v.id !== id && v.uuid !== id);
-      await writeSales(updated);
-      return sendJson(res, 200, { ok: true, ventas: updated });
+      db.prepare('DELETE FROM ventas WHERE id = ? OR uuid = ?').run(id, id);
+      return sendJson(res, 200, { ok: true, ventas: listAllSales() });
     }
 
     return sendJson(res, 404, { ok: false, error: 'Ruta no encontrada' });
@@ -183,5 +508,5 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Delulu sales server escuchando en http://127.0.0.1:${PORT}`);
+  console.log(`Delulu sales SQLite + JWT server escuchando en http://127.0.0.1:${PORT}`);
 });
