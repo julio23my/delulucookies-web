@@ -4,6 +4,7 @@ import LinkHubView from './components/LinkHubView';
 import IngredientsSection from './components/IngredientsSection';
 import BcvCalculatorView from './components/BcvCalculatorView';
 import SalesDetailsView from './components/SalesDetailsView';
+import InventoryView from './components/InventoryView';
 import { trackPageView, trackEvent } from './lib/analytics';
 import {
   ENV_CONFIG,
@@ -165,6 +166,10 @@ export default function App() {
 
   if (normalizedPath === '/calculadora/detalles') {
     return <SalesDetailsView />;
+  }
+
+  if (normalizedPath === '/calculadora/inventario') {
+    return <InventoryView />;
   }
 
   // Ruta dedicada para la calculadora BCV (/calculadora)

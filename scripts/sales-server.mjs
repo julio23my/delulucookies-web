@@ -679,8 +679,38 @@ const server = http.createServer(async (req, res) => {
             `INSERT INTO venta_productos (id, venta_id, producto_id, producto_nombre, cantidad)
              VALUES (?, ?, ?, ?, ?)`
           );
+          const getStockStmt = db.prepare('SELECT id, nombre, stock FROM productos WHERE id = ?');
+          const updateStockStmt = db.prepare(
+            'UPDATE productos SET stock = ?, updated_at = ? WHERE id = ?'
+          );
+          const insertMovStmt = db.prepare(
+            `INSERT INTO inventario_movimientos
+             (id, producto_id, producto_nombre, delta, stock_anterior, stock_nuevo, motivo, usuario_id, usuario_nombre, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+
           for (const prod of productosSeleccionados) {
             insertVp.run(crypto.randomUUID(), uuid, prod.id, prod.nombre, prod.cantidad);
+            if (prod.id) {
+              const row = getStockStmt.get(prod.id);
+              if (row && Number(row.stock) > 0) {
+                const prevStock = Number(row.stock);
+                const nextStock = Math.max(0, prevStock - prod.cantidad);
+                updateStockStmt.run(nextStock, now.toISOString(), prod.id);
+                insertMovStmt.run(
+                  crypto.randomUUID(),
+                  prod.id,
+                  row.nombre,
+                  nextStock - prevStock,
+                  prevStock,
+                  nextStock,
+                  'Venta registrada',
+                  user.id,
+                  user.name,
+                  now.toISOString()
+                );
+              }
+            }
           }
         }
         db.exec('COMMIT;');
@@ -698,8 +728,171 @@ const server = http.createServer(async (req, res) => {
       const user = requireAuth(req, res);
       if (!user) return;
       const id = decodeURIComponent(urlPath.slice('/api/ventas/'.length));
-      db.prepare('DELETE FROM ventas WHERE id = ? OR uuid = ?').run(id, id);
+      const nowIso = new Date().toISOString();
+
+      db.exec('BEGIN;');
+      try {
+        const saleRow = db.prepare('SELECT id FROM ventas WHERE id = ? OR uuid = ?').get(id, id);
+        if (saleRow) {
+          const vpRows = db
+            .prepare('SELECT producto_id, producto_nombre, cantidad FROM venta_productos WHERE venta_id = ?')
+            .all(saleRow.id);
+          const getStockStmt = db.prepare('SELECT id, nombre, stock FROM productos WHERE id = ?');
+          const updateStockStmt = db.prepare(
+            'UPDATE productos SET stock = ?, updated_at = ? WHERE id = ?'
+          );
+          const insertMovStmt = db.prepare(
+            `INSERT INTO inventario_movimientos
+             (id, producto_id, producto_nombre, delta, stock_anterior, stock_nuevo, motivo, usuario_id, usuario_nombre, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          );
+
+          for (const vp of vpRows) {
+            if (!vp.producto_id) continue;
+            const pRow = getStockStmt.get(vp.producto_id);
+            if (pRow) {
+              const prevStock = Number(pRow.stock || 0);
+              const nextStock = prevStock + Number(vp.cantidad || 0);
+              updateStockStmt.run(nextStock, nowIso, vp.producto_id);
+              insertMovStmt.run(
+                crypto.randomUUID(),
+                vp.producto_id,
+                pRow.nombre,
+                nextStock - prevStock,
+                prevStock,
+                nextStock,
+                'Venta eliminada (reintegro)',
+                user.id,
+                user.name,
+                nowIso
+              );
+            }
+          }
+        }
+
+        db.prepare('DELETE FROM ventas WHERE id = ? OR uuid = ?').run(id, id);
+        db.exec('COMMIT;');
+      } catch (txErr) {
+        db.exec('ROLLBACK;');
+        throw txErr;
+      }
+
       return sendJson(res, 200, { ok: true, ventas: listAllSales() });
+    }
+
+    // =========================================================================
+    // INVENTARIO (protegido por JWT)
+    // =========================================================================
+    if (req.method === 'GET' && urlPath === '/api/inventario') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+
+      const productos = db
+        .prepare(
+          `SELECT p.id, p.nombre, p.categoria, p.tipo, p.stock, p.orden, p.updated_at, pr.precio_usd
+           FROM productos p
+           LEFT JOIN precios pr ON pr.producto_id = p.id AND pr.activo = 1
+           WHERE p.activo = 1
+           ORDER BY p.orden ASC, p.nombre ASC`
+        )
+        .all();
+      const movimientos = db
+        .prepare(
+          `SELECT id, producto_id, producto_nombre, delta, stock_anterior, stock_nuevo, motivo, usuario_nombre, created_at
+           FROM inventario_movimientos
+           ORDER BY created_at DESC
+           LIMIT 40`
+        )
+        .all();
+
+      return sendJson(res, 200, { ok: true, productos, movimientos });
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/inventario') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+
+      const rawBody = await readRequestBody(req);
+      const data = JSON.parse(rawBody || '{}');
+      const productoId = String(data.productoId || '').trim();
+      const mode = data.mode === 'add' ? 'add' : 'set';
+      const cantidad = Number(data.cantidad);
+      const motivo =
+        typeof data.motivo === 'string' && data.motivo.trim()
+          ? data.motivo.trim()
+          : mode === 'add'
+            ? 'Ajuste rápido'
+            : 'Conteo / actualización';
+
+      if (!productoId || Number.isNaN(cantidad)) {
+        return sendJson(res, 400, { ok: false, error: 'Datos de inventario inválidos.' });
+      }
+
+      const prod = db
+        .prepare('SELECT id, nombre, stock FROM productos WHERE id = ? AND activo = 1')
+        .get(productoId);
+      if (!prod) {
+        return sendJson(res, 404, { ok: false, error: 'Producto no encontrado.' });
+      }
+
+      const prevStock = Number(prod.stock || 0);
+      const nextStock =
+        mode === 'add'
+          ? Math.max(0, Math.round(prevStock + cantidad))
+          : Math.max(0, Math.round(cantidad));
+      const delta = nextStock - prevStock;
+      const nowIso = new Date().toISOString();
+
+      db.exec('BEGIN;');
+      try {
+        db.prepare('UPDATE productos SET stock = ?, updated_at = ? WHERE id = ?').run(
+          nextStock,
+          nowIso,
+          productoId
+        );
+        if (delta !== 0) {
+          db.prepare(
+            `INSERT INTO inventario_movimientos
+             (id, producto_id, producto_nombre, delta, stock_anterior, stock_nuevo, motivo, usuario_id, usuario_nombre, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          ).run(
+            crypto.randomUUID(),
+            productoId,
+            prod.nombre,
+            delta,
+            prevStock,
+            nextStock,
+            motivo,
+            user.id,
+            user.name,
+            nowIso
+          );
+        }
+        db.exec('COMMIT;');
+      } catch (txErr) {
+        db.exec('ROLLBACK;');
+        throw txErr;
+      }
+
+      const productos = db
+        .prepare(
+          `SELECT p.id, p.nombre, p.categoria, p.tipo, p.stock, p.orden, p.updated_at, pr.precio_usd
+           FROM productos p
+           LEFT JOIN precios pr ON pr.producto_id = p.id AND pr.activo = 1
+           WHERE p.activo = 1
+           ORDER BY p.orden ASC, p.nombre ASC`
+        )
+        .all();
+      const movimientos = db
+        .prepare(
+          `SELECT id, producto_id, producto_nombre, delta, stock_anterior, stock_nuevo, motivo, usuario_nombre, created_at
+           FROM inventario_movimientos
+           ORDER BY created_at DESC
+           LIMIT 40`
+        )
+        .all();
+
+      return sendJson(res, 200, { ok: true, productos, movimientos });
     }
 
     return sendJson(res, 404, { ok: false, error: 'Ruta no encontrada' });

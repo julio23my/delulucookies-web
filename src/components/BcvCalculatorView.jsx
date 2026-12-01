@@ -14,6 +14,7 @@ import {
   Package,
   Search,
   BarChart3,
+  Boxes,
 } from 'lucide-react';
 import {
   ENV_CONFIG,
@@ -662,14 +663,20 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                 <span>{isRefreshingBcv ? 'Actualizando...' : 'Actualizar BCV'}</span>
               </button>
             </div>
-            <button
-              type="button"
-              className="calc-payment-btn"
-              onClick={() => setShowPaymentModal(true)}
-            >
-              <QrCode size={14} />
-              <span>Medios de pago</span>
-            </button>
+            <div className="calc-header-links-row">
+              <a href="/calculadora/inventario" className="calc-payment-btn">
+                <Boxes size={14} />
+                <span>Inventario</span>
+              </a>
+              <button
+                type="button"
+                className="calc-payment-btn"
+                onClick={() => setShowPaymentModal(true)}
+              >
+                <QrCode size={14} />
+                <span>Medios de pago</span>
+              </button>
+            </div>
           </div>
         </header>
 
@@ -812,7 +819,10 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                         >
                           <div className="calc-product-info">
                             <strong>{prod.nombre}</strong>
-                            <span>{prod.categoria}</span>
+                            <span>
+                              {prod.categoria}
+                              {Number(prod.stock) > 0 ? ` · Stock: ${prod.stock}` : ''}
+                            </span>
                           </div>
                           <span className="calc-product-price">
                             {prod.precio_usd ? `+ $${Number(prod.precio_usd)}` : '+ Producto'}
