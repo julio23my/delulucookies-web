@@ -7,7 +7,11 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+
+const execFileAsync = promisify(execFile);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -68,6 +72,22 @@ const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '').split('?')[0];
 
   try {
+    if (req.method === 'POST' && urlPath === '/api/bcv/refresh') {
+      const scriptPath = path.join(ROOT_DIR, 'scripts', 'update-bcv-rate.mjs');
+      await execFileAsync(process.execPath, [scriptPath], { cwd: ROOT_DIR, timeout: 15000 });
+      const publicJson = path.join(ROOT_DIR, 'public', 'bcv-rate.json');
+      const distDir = path.join(ROOT_DIR, 'dist');
+      try {
+        await fs.access(distDir);
+        await fs.copyFile(publicJson, path.join(distDir, 'bcv-rate.json'));
+      } catch {
+        // dist no existe aún
+      }
+      const raw = await fs.readFile(publicJson, 'utf8');
+      const payload = JSON.parse(raw);
+      return sendJson(res, 200, { ok: true, ...payload });
+    }
+
     if (req.method === 'GET' && urlPath === '/api/ventas') {
       const ventas = await readSales();
       return sendJson(res, 200, { ok: true, ventas });

@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Download, Trash2, Check, Copy, RotateCcw } from 'lucide-react';
+import { Download, Trash2, Check, Copy, RotateCcw, RefreshCw } from 'lucide-react';
 import { ENV_CONFIG, formatCookiePrice } from '../data/cookiesData';
 
 const LOCAL_STORAGE_KEY = 'delulu_ventas_json';
 
-export default function BcvCalculatorView({ bcvRate }) {
+export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [usdInput, setUsdInput] = useState('');
   const [selectedAmounts, setSelectedAmounts] = useState([]);
   const [customRate, setCustomRate] = useState(String(bcvRate || ENV_CONFIG.bcvFallbackRate));
@@ -15,6 +15,7 @@ export default function BcvCalculatorView({ bcvRate }) {
   const [storageMode, setStorageMode] = useState('server'); // 'server' | 'local'
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [isRefreshingBcv, setIsRefreshingBcv] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [copiedBs, setCopiedBs] = useState(false);
@@ -86,6 +87,51 @@ export default function BcvCalculatorView({ bcvRate }) {
 
   const handleRemoveSelectedAt = (idx) => {
     setSelectedAmounts((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleRefreshBcv = async () => {
+    setErrorMessage('');
+    setStatusMessage('');
+    setIsRefreshingBcv(true);
+
+    try {
+      const res = await fetch('/api/bcv/refresh', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.rate && !Number.isNaN(Number(data.rate))) {
+          const nextRate = Number(data.rate);
+          setCustomRate(String(nextRate));
+          if (onBcvRateUpdated) onBcvRateUpdated(nextRate);
+          setStatusMessage(`Tasa BCV actualizada: Bs. ${nextRate.toFixed(2)}`);
+          setTimeout(() => setStatusMessage(''), 3000);
+          setIsRefreshingBcv(false);
+          return;
+        }
+      }
+    } catch {
+      // Fallback: re-leer /bcv-rate.json sin caché
+    }
+
+    try {
+      const localRes = await fetch('/bcv-rate.json', { cache: 'no-store' });
+      if (localRes.ok) {
+        const localData = await localRes.json();
+        if (localData?.rate && !Number.isNaN(Number(localData.rate))) {
+          const nextRate = Number(localData.rate);
+          setCustomRate(String(nextRate));
+          if (onBcvRateUpdated) onBcvRateUpdated(nextRate);
+          setStatusMessage(`Tasa BCV leída: Bs. ${nextRate.toFixed(2)}`);
+          setTimeout(() => setStatusMessage(''), 3000);
+          setIsRefreshingBcv(false);
+          return;
+        }
+      }
+    } catch {
+      // Ignora
+    }
+
+    setErrorMessage('No se pudo actualizar la tasa BCV en este momento.');
+    setIsRefreshingBcv(false);
   };
 
   const formattedBs = calculatedBs.toLocaleString('es-VE', {
@@ -249,8 +295,20 @@ export default function BcvCalculatorView({ bcvRate }) {
               className="delulu-logo-img"
             />
           </a>
-          <div className="calc-badge">
-            Tasa BCV: Bs. {Number(bcvRate).toFixed(2)}
+          <div className="calc-header-actions">
+            <div className="calc-badge">
+              Tasa BCV: Bs. {Number(bcvRate).toFixed(2)}
+            </div>
+            <button
+              type="button"
+              className="calc-refresh-btn"
+              onClick={handleRefreshBcv}
+              disabled={isRefreshingBcv}
+              title="Consultar tasa actual en bcv.org.ve"
+            >
+              <RefreshCw size={14} className={isRefreshingBcv ? 'spin' : ''} />
+              <span>{isRefreshingBcv ? 'Actualizando...' : 'Actualizar BCV'}</span>
+            </button>
           </div>
         </header>
 

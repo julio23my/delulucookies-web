@@ -162,7 +162,7 @@ export default function App() {
     window.location.pathname.replace(/\/+$/, '') === '/calculadora';
 
   if (isCalculatorPath) {
-    return <BcvCalculatorView bcvRate={bcvRate} />;
+    return <BcvCalculatorView bcvRate={bcvRate} onBcvRateUpdated={setBcvRate} />;
   }
 
   // Vista inicial tipo Linktree para quienes entran desde Instagram
