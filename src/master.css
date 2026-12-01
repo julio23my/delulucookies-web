@@ -2278,6 +2278,7 @@ nav.delulu-top-nav .order:disabled,
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
+  align-items: stretch;
 }
 
 @media (max-width: 560px) {
@@ -2289,6 +2290,7 @@ nav.delulu-top-nav .order:disabled,
 .calc-field {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 6px;
 }
 
