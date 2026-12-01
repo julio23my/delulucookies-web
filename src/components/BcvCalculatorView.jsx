@@ -6,6 +6,7 @@ const LOCAL_STORAGE_KEY = 'delulu_ventas_json';
 
 export default function BcvCalculatorView({ bcvRate }) {
   const [usdInput, setUsdInput] = useState('');
+  const [selectedAmounts, setSelectedAmounts] = useState([]);
   const [customRate, setCustomRate] = useState(String(bcvRate || ENV_CONFIG.bcvFallbackRate));
   const [last4Digits, setLast4Digits] = useState('');
   const [noteInput, setNoteInput] = useState('');
@@ -63,11 +64,29 @@ export default function BcvCalculatorView({ bcvRate }) {
     };
   }, []);
 
-  const parsedUsd = Number(String(usdInput).replace(',', '.'));
+  const parsedInputUsd = Number(String(usdInput).replace(',', '.'));
+  const validInputUsd = !Number.isNaN(parsedInputUsd) && parsedInputUsd > 0 ? parsedInputUsd : 0;
+  const selectedSumUsd = selectedAmounts.reduce((sum, val) => sum + val, 0);
+  const totalUsd = Number((selectedSumUsd + validInputUsd).toFixed(2));
+
   const parsedRate = Number(String(customRate).replace(',', '.'));
-  const isValidAmount = !Number.isNaN(parsedUsd) && parsedUsd > 0;
+  const isValidAmount = totalUsd > 0;
   const isValidRate = !Number.isNaN(parsedRate) && parsedRate > 0;
-  const calculatedBs = isValidAmount && isValidRate ? parsedUsd * parsedRate : 0;
+  const calculatedBs = isValidAmount && isValidRate ? totalUsd * parsedRate : 0;
+
+  const handleAddPresetAmount = (amount) => {
+    setSelectedAmounts((prev) => [...prev, amount]);
+  };
+
+  const handleAddCustomAmount = () => {
+    if (validInputUsd <= 0) return;
+    setSelectedAmounts((prev) => [...prev, Number(validInputUsd.toFixed(2))]);
+    setUsdInput('');
+  };
+
+  const handleRemoveSelectedAt = (idx) => {
+    setSelectedAmounts((prev) => prev.filter((_, i) => i !== idx));
+  };
 
   const formattedBs = calculatedBs.toLocaleString('es-VE', {
     minimumFractionDigits: 2,
@@ -115,7 +134,7 @@ export default function BcvCalculatorView({ bcvRate }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          montoUsd: Number(parsedUsd.toFixed(2)),
+          montoUsd: totalUsd,
           tasaBcv: Number(parsedRate.toFixed(2)),
           ultimos4Digitos: last4Digits || null,
           nota: noteInput.trim() || null,
@@ -128,6 +147,7 @@ export default function BcvCalculatorView({ bcvRate }) {
           setVentas(data.ventas);
           setStorageMode('server');
           setUsdInput('');
+          setSelectedAmounts([]);
           setLast4Digits('');
           setNoteInput('');
           setStatusMessage('Venta guardada en ventas.json');
@@ -162,7 +182,7 @@ export default function BcvCalculatorView({ bcvRate }) {
         second: '2-digit',
         hour12: true,
       }),
-      montoUsd: Number(parsedUsd.toFixed(2)),
+      montoUsd: totalUsd,
       tasaBcv: Number(parsedRate.toFixed(2)),
       montoBs: Number(calculatedBs.toFixed(2)),
       ultimos4Digitos: last4Digits || null,
@@ -174,6 +194,7 @@ export default function BcvCalculatorView({ bcvRate }) {
     localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextVentas));
     setStorageMode('local');
     setUsdInput('');
+    setSelectedAmounts([]);
     setLast4Digits('');
     setNoteInput('');
     setStatusMessage('Venta guardada en JSON local');
@@ -239,31 +260,67 @@ export default function BcvCalculatorView({ bcvRate }) {
 
           <form onSubmit={handleSaveSale} className="calc-form">
             <div className="calc-presets" role="group" aria-label="Montos rápidos en USD">
-              {[1, 2, 3.5, 4, 14].map((preset) => (
+              {[1, 2, 3.5, 4, 4.5, 14, 15].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   className="calc-preset-btn"
-                  onClick={() => setUsdInput(String(preset))}
+                  onClick={() => handleAddPresetAmount(preset)}
                 >
-                  ${preset}
+                  + ${preset}
                 </button>
               ))}
             </div>
 
+            {selectedAmounts.length > 0 && (
+              <div className="calc-selected-bar" aria-label="Montos seleccionados para sumar">
+                <div className="calc-selected-chips">
+                  {selectedAmounts.map((amt, idx) => (
+                    <button
+                      key={`${amt}-${idx}`}
+                      type="button"
+                      className="calc-selected-chip"
+                      onClick={() => handleRemoveSelectedAt(idx)}
+                      title="Quitar este monto"
+                    >
+                      ${amt} ×
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  className="calc-clear-chips"
+                  onClick={() => setSelectedAmounts([])}
+                >
+                  Limpiar
+                </button>
+              </div>
+            )}
+
             <div className="calc-grid">
               <label className="calc-field">
                 <span>Monto en Dólares ($ USD)</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  inputMode="decimal"
-                  placeholder="Ej. 14.00"
-                  value={usdInput}
-                  onChange={(e) => setUsdInput(e.target.value)}
-                  autoFocus
-                />
+                <div className="calc-input-add-row">
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    inputMode="decimal"
+                    placeholder="Ej. 15.00"
+                    value={usdInput}
+                    onChange={(e) => setUsdInput(e.target.value)}
+                    autoFocus
+                  />
+                  <button
+                    type="button"
+                    className="calc-add-btn"
+                    onClick={handleAddCustomAmount}
+                    disabled={validInputUsd <= 0}
+                    title="Sumar monto personalizado"
+                  >
+                    + Sumar
+                  </button>
+                </div>
               </label>
 
               <label className="calc-field">
@@ -293,7 +350,10 @@ export default function BcvCalculatorView({ bcvRate }) {
 
             <div className="calc-result-box">
               <div>
-                <span className="calc-result-label">Total a cobrar en Bolívares</span>
+                <span className="calc-result-label">
+                  Total a cobrar en Bolívares
+                  {isValidAmount && ` · $${totalUsd.toFixed(2)} USD`}
+                </span>
                 <div className="calc-result-value">Bs. {formattedBs}</div>
               </div>
               <button
