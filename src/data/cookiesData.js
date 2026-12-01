@@ -52,6 +52,10 @@ export const PAYMENT_METHODS_CONFIG = [
     label: 'Binance',
     fields: [
       {
+        label: 'Usuario',
+        value: import.meta.env.VITE_BINANCE_USER || 'User-12994',
+      },
+      {
         label: 'Correo / Binance Pay',
         value: import.meta.env.VITE_BINANCE_EMAIL || 'marianatorrensf@gmail.com',
       },
