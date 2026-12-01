@@ -20,6 +20,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const DATA_DIR = path.join(ROOT_DIR, 'data');
+const MIGRATIONS_DIR = path.join(ROOT_DIR, 'migrations');
 const DB_PATH = path.join(DATA_DIR, 'ventas.db');
 const LEGACY_JSON_PATH = path.join(DATA_DIR, 'ventas.json');
 const SECRET_PATH = path.join(DATA_DIR, '.jwt-secret');
@@ -48,41 +49,47 @@ function getOrCreateJwtSecret() {
 const JWT_SECRET = getOrCreateJwtSecret();
 
 // ============================================================================
-// BASE DE DATOS SQLITE (usuarios y ventas)
+// BASE DE DATOS SQLITE + CONTROL DE MIGRACIONES (migrations/*.sql)
 // ============================================================================
 const db = new DatabaseSync(DB_PATH);
 db.exec(`
   PRAGMA journal_mode = WAL;
   PRAGMA foreign_keys = ON;
 
-  CREATE TABLE IF NOT EXISTS usuarios (
-    id TEXT PRIMARY KEY,
-    username TEXT UNIQUE NOT NULL,
-    display_name TEXT NOT NULL,
-    password_hash TEXT NOT NULL,
-    role TEXT NOT NULL DEFAULT 'staff',
-    active INTEGER NOT NULL DEFAULT 1,
-    created_at TEXT NOT NULL
-  );
-
-  CREATE TABLE IF NOT EXISTS ventas (
-    id TEXT PRIMARY KEY,
-    uuid TEXT NOT NULL,
-    timestamp TEXT NOT NULL,
-    fecha TEXT NOT NULL,
-    hora TEXT NOT NULL,
-    fecha_hora_exacta TEXT NOT NULL,
-    monto_usd REAL NOT NULL,
-    tasa_bcv REAL NOT NULL,
-    monto_bs REAL NOT NULL,
-    pago_en_dolares INTEGER NOT NULL DEFAULT 0,
-    tipo_dolares TEXT,
-    ultimos_4_digitos TEXT,
-    nota TEXT,
-    usuario_id TEXT,
-    usuario_nombre TEXT
+  CREATE TABLE IF NOT EXISTS _migrations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT UNIQUE NOT NULL,
+    applied_at TEXT NOT NULL
   );
 `);
+
+function runMigrations() {
+  if (!fsSync.existsSync(MIGRATIONS_DIR)) return;
+  const files = fsSync
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((f) => f.endsWith('.sql'))
+    .sort();
+
+  const checkStmt = db.prepare('SELECT 1 FROM _migrations WHERE name = ?');
+  const recordStmt = db.prepare('INSERT INTO _migrations (name, applied_at) VALUES (?, ?)');
+
+  for (const file of files) {
+    if (checkStmt.get(file)) continue;
+    const sql = fsSync.readFileSync(path.join(MIGRATIONS_DIR, file), 'utf8');
+    db.exec('BEGIN;');
+    try {
+      db.exec(sql);
+      recordStmt.run(file, new Date().toISOString());
+      db.exec('COMMIT;');
+      console.log(`Migración aplicada: ${file}`);
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw new Error(`Error aplicando migración ${file}: ${err.message}`);
+    }
+  }
+}
+
+runMigrations();
 
 function hashPassword(password) {
   const salt = crypto.randomBytes(16).toString('hex');
