@@ -71,6 +71,10 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [productSearch, setProductSearch] = useState('');
   const [isLoadingProducts, setIsLoadingProducts] = useState(false);
 
+  // Productos seleccionados en la venta (sin precio)
+  const [selectedProducts, setSelectedProducts] = useState([]);
+  const [bottomProductSearch, setBottomProductSearch] = useState('');
+
   useEffect(() => {
     if (bcvRate) {
       setCustomRate(String(bcvRate));
@@ -273,8 +277,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     setSelectedAmounts((prev) => prev.filter((_, i) => i !== idx));
   };
 
-  const handleOpenProductsPicker = async () => {
-    setShowProductsPicker(true);
+  const loadProducts = useCallback(async () => {
     if (productos.length > 0) return;
     setIsLoadingProducts(true);
     try {
@@ -290,6 +293,39 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     } finally {
       setIsLoadingProducts(false);
     }
+  }, [productos.length]);
+
+  useEffect(() => {
+    if (currentUser) {
+      loadProducts();
+    }
+  }, [currentUser, loadProducts]);
+
+  const handleOpenProductsPicker = async () => {
+    setShowProductsPicker(true);
+    await loadProducts();
+  };
+
+  const handleAddPurchasedProduct = (prod) => {
+    setSelectedProducts((prev) => {
+      const existing = prev.find((item) => item.id === prod.id);
+      if (existing) {
+        return prev.map((item) =>
+          item.id === prod.id ? { ...item, cantidad: item.cantidad + 1 } : item
+        );
+      }
+      return [...prev, { id: prod.id, nombre: prod.nombre, cantidad: 1 }];
+    });
+  };
+
+  const handleDecrementPurchasedProduct = (prodId) => {
+    setSelectedProducts((prev) =>
+      prev
+        .map((item) =>
+          item.id === prodId ? { ...item, cantidad: item.cantidad - 1 } : item
+        )
+        .filter((item) => item.cantidad > 0)
+    );
   };
 
   const handleSelectProduct = (prod) => {
@@ -297,11 +333,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     if (price && !Number.isNaN(price) && price > 0) {
       setSelectedAmounts((prev) => [...prev, { amount: price, label: prod.nombre }]);
     }
-    setNoteInput((prev) => {
-      const trimmed = prev.trim();
-      if (!trimmed) return prod.nombre;
-      return `${trimmed}, ${prod.nombre}`;
-    });
+    handleAddPurchasedProduct(prod);
   };
 
   const filteredProducts = productos.filter((p) => {
@@ -311,6 +343,15 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
       String(p.nombre || '').toLowerCase().includes(q) ||
       String(p.categoria || '').toLowerCase().includes(q) ||
       String(p.descripcion || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredBottomProducts = productos.filter((p) => {
+    const q = bottomProductSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(p.nombre || '').toLowerCase().includes(q) ||
+      String(p.categoria || '').toLowerCase().includes(q)
     );
   });
 
@@ -408,6 +449,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
           tipoDolares: pagoEnDolares ? tipoDolares : null,
           ultimos4Digitos: last4Digits || null,
           nota: noteInput.trim() || null,
+          productos: selectedProducts,
         }),
       });
 
@@ -422,6 +464,8 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
           setVentas(data.ventas);
           setUsdInput('');
           setSelectedAmounts([]);
+          setSelectedProducts([]);
+          setBottomProductSearch('');
           setLast4Digits('');
           setNoteInput('');
           setPagoEnDolares(false);
@@ -743,7 +787,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                             <span>{prod.categoria}</span>
                           </div>
                           <span className="calc-product-price">
-                            {prod.precio_usd ? `+ $${Number(prod.precio_usd)}` : '+ Nota'}
+                            {prod.precio_usd ? `+ $${Number(prod.precio_usd)}` : '+ Producto'}
                           </span>
                         </button>
                       </li>
@@ -900,6 +944,74 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               )}
             </div>
 
+            <div className="calc-purchased-box" aria-label="Productos comprados sin precio">
+              <div className="calc-purchased-head">
+                <span>Productos comprados (opcional · sin precio)</span>
+                {selectedProducts.length > 0 && (
+                  <button
+                    type="button"
+                    className="calc-clear-chips"
+                    onClick={() => setSelectedProducts([])}
+                  >
+                    Limpiar ({selectedProducts.reduce((s, p) => s + p.cantidad, 0)})
+                  </button>
+                )}
+              </div>
+
+              <div className="calc-search-wrap calc-search-compact">
+                <Search size={14} />
+                <input
+                  type="text"
+                  placeholder="Buscar producto..."
+                  value={bottomProductSearch}
+                  onChange={(e) => setBottomProductSearch(e.target.value)}
+                />
+              </div>
+
+              {isLoadingProducts ? (
+                <p className="calc-empty" style={{ padding: '8px 0' }}>
+                  Cargando productos...
+                </p>
+              ) : filteredBottomProducts.length === 0 ? (
+                <p className="calc-empty" style={{ padding: '8px 0' }}>
+                  No se encontraron productos.
+                </p>
+              ) : (
+                <div className="calc-purchased-pills">
+                  {filteredBottomProducts.map((prod) => {
+                    const selected = selectedProducts.find((p) => p.id === prod.id);
+                    const qty = selected ? selected.cantidad : 0;
+                    return (
+                      <div
+                        key={prod.id}
+                        className={`calc-purchased-pill ${qty > 0 ? 'is-selected' : ''}`}
+                      >
+                        <button
+                          type="button"
+                          className="calc-purchased-pill-add"
+                          onClick={() => handleAddPurchasedProduct(prod)}
+                        >
+                          <span>{prod.nombre}</span>
+                          {qty > 0 && <strong>×{qty}</strong>}
+                        </button>
+                        {qty > 0 && (
+                          <button
+                            type="button"
+                            className="calc-purchased-pill-sub"
+                            onClick={() => handleDecrementPurchasedProduct(prod.id)}
+                            aria-label={`Quitar ${prod.nombre}`}
+                            title="Quitar 1"
+                          >
+                            −
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
             {errorMessage && <p className="calc-msg is-error">{errorMessage}</p>}
             {statusMessage && <p className="calc-msg is-ok">{statusMessage}</p>}
 
@@ -981,6 +1093,13 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                       )}
                       {v.ultimos4Digitos && (
                         <span className="calc-sale-ref">Ref: ****{v.ultimos4Digitos}</span>
+                      )}
+                      {Array.isArray(v.productos) && v.productos.length > 0 && (
+                        <span className="calc-sale-products">
+                          {v.productos
+                            .map((p) => (p.cantidad > 1 ? `${p.nombre} ×${p.cantidad}` : p.nombre))
+                            .join(', ')}
+                        </span>
                       )}
                       {v.nota && <span className="calc-sale-note">{v.nota}</span>}
                       {v.usuarioNombre && (

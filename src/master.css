@@ -2781,6 +2781,114 @@ nav.delulu-top-nav .order:disabled,
   white-space: nowrap;
 }
 
+.calc-purchased-box {
+  border: 1px solid rgba(218, 138, 65, 0.4);
+  border-radius: 14px;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.calc-purchased-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.calc-purchased-head span {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pinkt);
+}
+
+.calc-search-compact {
+  padding: 6px 10px;
+}
+
+.calc-search-compact input {
+  font-size: 14px;
+}
+
+.calc-purchased-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.calc-purchased-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  border: 1px solid var(--pink);
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.calc-purchased-pill.is-selected {
+  border-color: var(--accent);
+  background: rgba(218, 138, 65, 0.14);
+}
+
+.calc-purchased-pill-add {
+  border: 0;
+  background: transparent;
+  padding: 6px 12px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--black);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.calc-purchased-pill.is-selected .calc-purchased-pill-add {
+  font-weight: 600;
+  color: var(--accent);
+  padding-right: 6px;
+}
+
+.calc-purchased-pill-add strong {
+  font-size: 12px;
+}
+
+.calc-purchased-pill-sub {
+  border: 0;
+  border-left: 1px solid rgba(218, 138, 65, 0.35);
+  background: transparent;
+  padding: 6px 10px;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+  line-height: 1;
+}
+
+.calc-purchased-pill-sub:hover {
+  background: var(--accent);
+  color: #fff;
+}
+
+.calc-sale-products {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(218, 138, 65, 0.12);
+  color: var(--black);
+  font-size: 12px;
+  font-weight: 500;
+}
+
 .calc-sale-usd-type {
   padding: 2px 8px;
   border-radius: 999px;

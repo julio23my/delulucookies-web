@@ -166,13 +166,13 @@ if (productsCountRow.cnt === 0) {
   const nowIso = new Date().toISOString();
   const INITIAL_PRODUCTS = [
     // Clásicas
-    { id: 'choco-chip-golden', nombre: 'Golden Dúo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.', imagen: '/images/cookie-classic.jpg', orden: 1 },
-    { id: 'gingerbread', nombre: 'Navidad', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal marina.', imagen: '/images/hero-cookies.jpg', orden: 2 },
-    { id: 'oreo', nombre: 'Oreo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.', imagen: '/images/cookie-classic.jpg', orden: 3 },
+    { id: 'choco-chip-golden', nombre: 'Golden Dúo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.', imagen: '/images/cookie-classic.jpg', precioUsd: 4, orden: 1 },
+    { id: 'gingerbread', nombre: 'Navidad', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal marina.', imagen: '/images/hero-cookies.jpg', precioUsd: 4, orden: 2 },
+    { id: 'oreo', nombre: 'Oreo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.', imagen: '/images/cookie-classic.jpg', precioUsd: 4, orden: 3 },
     // Rellenas
-    { id: 'lotus', nombre: 'Lotus', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal marina.', imagen: '/images/cookie-classic.jpg', orden: 4 },
-    { id: 'choco-mani', nombre: 'Reese’s', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.', imagen: '/images/hero-cookies.jpg', orden: 5 },
-    { id: 'choco-chip-nutella', nombre: 'Choco Chip Nutella', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.', imagen: '/images/cookie-classic.jpg', orden: 6 },
+    { id: 'lotus', nombre: 'Lotus', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal marina.', imagen: '/images/cookie-classic.jpg', precioUsd: 4.5, orden: 4 },
+    { id: 'choco-mani', nombre: 'Reese’s', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.', imagen: '/images/hero-cookies.jpg', precioUsd: 4.5, orden: 5 },
+    { id: 'choco-chip-nutella', nombre: 'Choco Chip Nutella', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.', imagen: '/images/cookie-classic.jpg', precioUsd: 4.5, orden: 6 },
     // Ediciones Especiales
     { id: 'cruasan-de-almendras', nombre: 'Almendra', categoria: 'especiales', tipo: 'galleta', badge: 'Sabor de la semana', descripcion: 'Galleta almendrada, rellena de crema a base de almendras, y almendras fileteadas.', imagen: '/images/cookie-box.jpg', orden: 7 },
     { id: 'pistacho', nombre: 'Pistacho', categoria: 'especiales', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate blanco, rellena de pistacho, y sal marina.', imagen: '/images/cookie-pistachio.jpg', orden: 8 },
@@ -291,7 +291,7 @@ function requireAuth(req, res) {
   };
 }
 
-function mapSaleRow(row) {
+function mapSaleRow(row, productosMap) {
   return {
     id: row.id,
     uuid: row.uuid,
@@ -308,12 +308,27 @@ function mapSaleRow(row) {
     nota: row.nota,
     usuarioId: row.usuario_id,
     usuarioNombre: row.usuario_nombre,
+    productos: (productosMap && productosMap.get(row.id)) || [],
   };
 }
 
 function listAllSales() {
   const rows = db.prepare('SELECT * FROM ventas ORDER BY timestamp DESC').all();
-  return rows.map(mapSaleRow);
+  const prodRows = db
+    .prepare('SELECT venta_id, producto_id, producto_nombre, cantidad FROM venta_productos')
+    .all();
+  const productosMap = new Map();
+  for (const pr of prodRows) {
+    if (!productosMap.has(pr.venta_id)) {
+      productosMap.set(pr.venta_id, []);
+    }
+    productosMap.get(pr.venta_id).push({
+      id: pr.producto_id,
+      nombre: pr.producto_nombre,
+      cantidad: pr.cantidad,
+    });
+  }
+  return rows.map((r) => mapSaleRow(r, productosMap));
 }
 
 function sendJson(res, status, payload) {
@@ -625,28 +640,54 @@ const server = http.createServer(async (req, res) => {
       const montoBs = Number((montoUsd * tasaBcv).toFixed(2));
       const fechaHoraExacta = `${fechaVe} ${horaVe}`;
       const nota = typeof data.nota === 'string' && data.nota.trim() ? data.nota.trim() : null;
+      const productosSeleccionados = Array.isArray(data.productos)
+        ? data.productos
+            .filter((p) => p && typeof p.nombre === 'string' && p.nombre.trim())
+            .map((p) => ({
+              id: typeof p.id === 'string' && p.id.trim() ? p.id.trim() : null,
+              nombre: p.nombre.trim(),
+              cantidad: Math.max(1, Math.floor(Number(p.cantidad) || 1)),
+            }))
+        : [];
 
-      db.prepare(
-        `INSERT INTO ventas
-         (id, uuid, timestamp, fecha, hora, fecha_hora_exacta, monto_usd, tasa_bcv, monto_bs, pago_en_dolares, tipo_dolares, ultimos_4_digitos, nota, usuario_id, usuario_nombre)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        uuid,
-        uuid,
-        now.toISOString(),
-        fechaVe,
-        horaVe,
-        fechaHoraExacta,
-        Number(montoUsd.toFixed(2)),
-        Number(tasaBcv.toFixed(2)),
-        montoBs,
-        pagoEnDolares ? 1 : 0,
-        tipoDolares,
-        rawDigits || null,
-        nota,
-        user.id,
-        user.name
-      );
+      db.exec('BEGIN;');
+      try {
+        db.prepare(
+          `INSERT INTO ventas
+           (id, uuid, timestamp, fecha, hora, fecha_hora_exacta, monto_usd, tasa_bcv, monto_bs, pago_en_dolares, tipo_dolares, ultimos_4_digitos, nota, usuario_id, usuario_nombre)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ).run(
+          uuid,
+          uuid,
+          now.toISOString(),
+          fechaVe,
+          horaVe,
+          fechaHoraExacta,
+          Number(montoUsd.toFixed(2)),
+          Number(tasaBcv.toFixed(2)),
+          montoBs,
+          pagoEnDolares ? 1 : 0,
+          tipoDolares,
+          rawDigits || null,
+          nota,
+          user.id,
+          user.name
+        );
+
+        if (productosSeleccionados.length > 0) {
+          const insertVp = db.prepare(
+            `INSERT INTO venta_productos (id, venta_id, producto_id, producto_nombre, cantidad)
+             VALUES (?, ?, ?, ?, ?)`
+          );
+          for (const prod of productosSeleccionados) {
+            insertVp.run(crypto.randomUUID(), uuid, prod.id, prod.nombre, prod.cantidad);
+          }
+        }
+        db.exec('COMMIT;');
+      } catch (txErr) {
+        db.exec('ROLLBACK;');
+        throw txErr;
+      }
 
       const ventas = listAllSales();
       const venta = ventas[0];
