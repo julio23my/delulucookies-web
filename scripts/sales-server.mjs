@@ -5,6 +5,7 @@
  */
 
 import http from 'node:http';
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
@@ -114,6 +115,19 @@ const server = http.createServer(async (req, res) => {
         });
       }
 
+      const ALLOWED_USD_TYPES = ['Efectivo', 'Binance', 'Zelle', 'PayPal'];
+      const pagoEnDolares = Boolean(data.pagoEnDolares);
+      let tipoDolares = null;
+      if (pagoEnDolares) {
+        if (!ALLOWED_USD_TYPES.includes(data.tipoDolares)) {
+          return sendJson(res, 400, {
+            ok: false,
+            error: 'Tipo de dólares inválido (Efectivo, Binance, Zelle o PayPal)',
+          });
+        }
+        tipoDolares = data.tipoDolares;
+      }
+
       const now = new Date();
       const fechaVe = now.toLocaleDateString('es-VE', {
         timeZone: 'America/Caracas',
@@ -129,15 +143,20 @@ const server = http.createServer(async (req, res) => {
         hour12: true,
       });
 
+      const uuid = crypto.randomUUID();
       const montoBs = Number((montoUsd * tasaBcv).toFixed(2));
       const nuevaVenta = {
-        id: `venta-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: uuid,
+        uuid,
         timestamp: now.toISOString(),
         fecha: fechaVe,
         hora: horaVe,
+        fechaHoraExacta: `${fechaVe} ${horaVe}`,
         montoUsd: Number(montoUsd.toFixed(2)),
         tasaBcv: Number(tasaBcv.toFixed(2)),
         montoBs,
+        pagoEnDolares,
+        tipoDolares,
         ultimos4Digitos: rawDigits || null,
         nota: typeof data.nota === 'string' && data.nota.trim() ? data.nota.trim() : null,
       };
@@ -152,7 +171,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'DELETE' && urlPath.startsWith('/api/ventas/')) {
       const id = decodeURIComponent(urlPath.slice('/api/ventas/'.length));
       const ventas = await readSales();
-      const updated = ventas.filter((v) => v.id !== id);
+      const updated = ventas.filter((v) => v.id !== id && v.uuid !== id);
       await writeSales(updated);
       return sendJson(res, 200, { ok: true, ventas: updated });
     }

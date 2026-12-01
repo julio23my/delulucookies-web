@@ -10,6 +10,8 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [customRate, setCustomRate] = useState(String(bcvRate || ENV_CONFIG.bcvFallbackRate));
   const [last4Digits, setLast4Digits] = useState('');
   const [noteInput, setNoteInput] = useState('');
+  const [pagoEnDolares, setPagoEnDolares] = useState(false);
+  const [tipoDolares, setTipoDolares] = useState('Efectivo');
 
   const [ventas, setVentas] = useState([]);
   const [storageMode, setStorageMode] = useState('server'); // 'server' | 'local'
@@ -182,6 +184,8 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
         body: JSON.stringify({
           montoUsd: totalUsd,
           tasaBcv: Number(parsedRate.toFixed(2)),
+          pagoEnDolares,
+          tipoDolares: pagoEnDolares ? tipoDolares : null,
           ultimos4Digitos: last4Digits || null,
           nota: noteInput.trim() || null,
         }),
@@ -196,6 +200,8 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
           setSelectedAmounts([]);
           setLast4Digits('');
           setNoteInput('');
+          setPagoEnDolares(false);
+          setTipoDolares('Efectivo');
           setStatusMessage('Venta guardada en ventas.json');
           setIsSaving(false);
           setTimeout(() => setStatusMessage(''), 3000);
@@ -212,25 +218,36 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     }
 
     const now = new Date();
+    const fechaVe = now.toLocaleDateString('es-VE', {
+      timeZone: 'America/Caracas',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    });
+    const horaVe = now.toLocaleTimeString('es-VE', {
+      timeZone: 'America/Caracas',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: true,
+    });
+    const uuid =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `venta-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+
     const localSale = {
-      id: `venta-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: uuid,
+      uuid,
       timestamp: now.toISOString(),
-      fecha: now.toLocaleDateString('es-VE', {
-        timeZone: 'America/Caracas',
-        year: 'numeric',
-        month: '2-digit',
-        day: '2-digit',
-      }),
-      hora: now.toLocaleTimeString('es-VE', {
-        timeZone: 'America/Caracas',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hour12: true,
-      }),
+      fecha: fechaVe,
+      hora: horaVe,
+      fechaHoraExacta: `${fechaVe} ${horaVe}`,
       montoUsd: totalUsd,
       tasaBcv: Number(parsedRate.toFixed(2)),
       montoBs: Number(calculatedBs.toFixed(2)),
+      pagoEnDolares,
+      tipoDolares: pagoEnDolares ? tipoDolares : null,
       ultimos4Digitos: last4Digits || null,
       nota: noteInput.trim() || null,
     };
@@ -243,6 +260,8 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     setSelectedAmounts([]);
     setLast4Digits('');
     setNoteInput('');
+    setPagoEnDolares(false);
+    setTipoDolares('Efectivo');
     setStatusMessage('Venta guardada en JSON local');
     setIsSaving(false);
     setTimeout(() => setStatusMessage(''), 3000);
@@ -450,6 +469,33 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
               </label>
             </div>
 
+            <div className="calc-usd-row">
+              <label className="calc-checkbox-label">
+                <input
+                  type="checkbox"
+                  checked={pagoEnDolares}
+                  onChange={(e) => setPagoEnDolares(e.target.checked)}
+                />
+                <span>¿Pagó en dólares?</span>
+              </label>
+
+              {pagoEnDolares && (
+                <label className="calc-field">
+                  <span>Tipo de dólares</span>
+                  <select
+                    className="calc-select"
+                    value={tipoDolares}
+                    onChange={(e) => setTipoDolares(e.target.value)}
+                  >
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Binance">Binance</option>
+                    <option value="Zelle">Zelle</option>
+                    <option value="PayPal">PayPal</option>
+                  </select>
+                </label>
+              )}
+            </div>
+
             {errorMessage && <p className="calc-msg is-error">{errorMessage}</p>}
             {statusMessage && <p className="calc-msg is-ok">{statusMessage}</p>}
 
@@ -523,12 +569,21 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                     </div>
                     <div className="calc-sale-meta">
                       <span>
-                        {v.fecha} · {v.hora} · Tasa {Number(v.tasaBcv).toFixed(2)}
+                        {v.fechaHoraExacta || `${v.fecha} ${v.hora}`} · Tasa{' '}
+                        {Number(v.tasaBcv).toFixed(2)}
                       </span>
+                      {v.pagoEnDolares && v.tipoDolares && (
+                        <span className="calc-sale-usd-type">
+                          USD · {v.tipoDolares}
+                        </span>
+                      )}
                       {v.ultimos4Digitos && (
                         <span className="calc-sale-ref">Ref: ****{v.ultimos4Digitos}</span>
                       )}
                       {v.nota && <span className="calc-sale-note">{v.nota}</span>}
+                      <span className="calc-sale-uuid" title={v.uuid || v.id}>
+                        UUID: {v.uuid || v.id}
+                      </span>
                     </div>
                   </div>
                   <button
