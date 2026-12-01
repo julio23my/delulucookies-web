@@ -160,6 +160,67 @@ if (salesCountRow.cnt === 0 && fsSync.existsSync(LEGACY_JSON_PATH)) {
   }
 }
 
+// Semilla inicial de productos y precios si la tabla productos está vacía
+const productsCountRow = db.prepare('SELECT COUNT(*) AS cnt FROM productos').get();
+if (productsCountRow.cnt === 0) {
+  const nowIso = new Date().toISOString();
+  const INITIAL_PRODUCTS = [
+    // Clásicas
+    { id: 'choco-chip-golden', nombre: 'Golden Dúo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.', imagen: '/images/cookie-classic.jpg', orden: 1 },
+    { id: 'gingerbread', nombre: 'Navidad', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal marina.', imagen: '/images/hero-cookies.jpg', orden: 2 },
+    { id: 'oreo', nombre: 'Oreo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.', imagen: '/images/cookie-classic.jpg', orden: 3 },
+    // Rellenas
+    { id: 'lotus', nombre: 'Lotus', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal marina.', imagen: '/images/cookie-classic.jpg', orden: 4 },
+    { id: 'choco-mani', nombre: 'Reese’s', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.', imagen: '/images/hero-cookies.jpg', orden: 5 },
+    { id: 'choco-chip-nutella', nombre: 'Choco Chip Nutella', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.', imagen: '/images/cookie-classic.jpg', orden: 6 },
+    // Ediciones Especiales
+    { id: 'cruasan-de-almendras', nombre: 'Almendra', categoria: 'especiales', tipo: 'galleta', badge: 'Sabor de la semana', descripcion: 'Galleta almendrada, rellena de crema a base de almendras, y almendras fileteadas.', imagen: '/images/cookie-box.jpg', orden: 7 },
+    { id: 'pistacho', nombre: 'Pistacho', categoria: 'especiales', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate blanco, rellena de pistacho, y sal marina.', imagen: '/images/cookie-pistachio.jpg', orden: 8 },
+    { id: 'choco-lotus', nombre: 'Choco Lotus', categoria: 'especiales', tipo: 'galleta', descripcion: 'Galleta de chocolate, chips de chocolate, chips de chocolate blanco, rellena de crema de galletas, y sal marina.', imagen: '/images/hero-cookies.jpg', orden: 9 },
+    { id: 'red-velvet', nombre: 'Red Velvet', categoria: 'especiales', tipo: 'galleta', descripcion: 'Galleta red velvet, chips de chocolate blanco, rellena de crema, y sal marina.', imagen: '/images/cookie-classic.jpg', orden: 10 },
+    { id: 'chocolate-dubai', nombre: 'Chocolate Dubai', categoria: 'especiales', tipo: 'galleta', descripcion: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y sal marina.', imagen: '/images/hero-cookies.jpg', orden: 11 },
+    // Presentaciones (cajas con precio)
+    { id: 'caja-navidena', nombre: 'Caja Navideña', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Navidad, Lotus, Choco Chip Nutella y Sabor de la semana.', imagen: '/images/cookie-box.jpg', precioUsd: 15, orden: 12 },
+    { id: 'caja-nueva-york', nombre: 'Caja Nueva York', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Golden Dúo, Oreo, Reese’s y Sabor de la semana.', imagen: '/images/cookie-classic.jpg', precioUsd: 15, orden: 13 },
+  ];
+
+  const insertProd = db.prepare(
+    `INSERT INTO productos (id, slug, nombre, categoria, descripcion, imagen, tipo, badge, activo, orden, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`
+  );
+  const insertPrice = db.prepare(
+    `INSERT INTO precios (id, producto_id, precio_usd, moneda, activo, created_at, updated_at)
+     VALUES (?, ?, ?, 'USD', 1, ?, ?)`
+  );
+
+  db.exec('BEGIN;');
+  try {
+    for (const p of INITIAL_PRODUCTS) {
+      insertProd.run(
+        p.id,
+        p.id,
+        p.nombre,
+        p.categoria,
+        p.descripcion || null,
+        p.imagen || null,
+        p.tipo,
+        p.badge || null,
+        p.orden,
+        nowIso,
+        nowIso
+      );
+      if (typeof p.precioUsd === 'number' && p.precioUsd > 0) {
+        insertPrice.run(crypto.randomUUID(), p.id, p.precioUsd, nowIso, nowIso);
+      }
+    }
+    db.exec('COMMIT;');
+    console.log(`Sembrados ${INITIAL_PRODUCTS.length} productos iniciales en SQLite.`);
+  } catch (err) {
+    db.exec('ROLLBACK;');
+    console.warn('Error sembrando productos:', err.message);
+  }
+}
+
 // ============================================================================
 // JWT HS256 (sin dependencias externas)
 // ============================================================================
@@ -384,6 +445,98 @@ const server = http.createServer(async (req, res) => {
         .prepare('SELECT id, username, display_name, role, active, created_at FROM usuarios ORDER BY created_at ASC')
         .all();
       return sendJson(res, 201, { ok: true, users });
+    }
+
+    // =========================================================================
+    // PRODUCTOS Y PRECIOS SQLITE
+    // =========================================================================
+    if (req.method === 'GET' && urlPath === '/api/productos') {
+      const productos = db
+        .prepare(
+          `SELECT p.*, pr.precio_usd AS precio_usd, pr.moneda AS moneda
+           FROM productos p
+           LEFT JOIN precios pr ON pr.producto_id = p.id AND pr.activo = 1
+           WHERE p.activo = 1
+           ORDER BY p.orden ASC, p.nombre ASC`
+        )
+        .all();
+      return sendJson(res, 200, { ok: true, productos });
+    }
+
+    if (req.method === 'POST' && urlPath === '/api/productos') {
+      const user = requireAuth(req, res);
+      if (!user) return;
+      if (user.role !== 'admin') {
+        return sendJson(res, 403, { ok: false, error: 'Acceso restringido a administradores.' });
+      }
+      const rawBody = await readRequestBody(req);
+      const data = JSON.parse(rawBody || '{}');
+      const nombre = String(data.nombre || '').trim();
+      const categoria = String(data.categoria || 'clasicas').trim();
+      const slug = String(data.slug || nombre)
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+
+      if (!nombre || !slug) {
+        return sendJson(res, 400, { ok: false, error: 'Nombre de producto requerido.' });
+      }
+
+      const nowIso = new Date().toISOString();
+      const existing = db.prepare('SELECT id FROM productos WHERE slug = ?').get(slug);
+      const prodId = existing ? existing.id : slug;
+
+      if (existing) {
+        db.prepare(
+          `UPDATE productos SET nombre = ?, categoria = ?, descripcion = ?, imagen = ?, tipo = ?, badge = ?, updated_at = ? WHERE id = ?`
+        ).run(
+          nombre,
+          categoria,
+          data.descripcion || null,
+          data.imagen || null,
+          data.tipo || 'galleta',
+          data.badge || null,
+          nowIso,
+          prodId
+        );
+      } else {
+        db.prepare(
+          `INSERT INTO productos (id, slug, nombre, categoria, descripcion, imagen, tipo, badge, activo, orden, created_at, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)`
+        ).run(
+          prodId,
+          slug,
+          nombre,
+          categoria,
+          data.descripcion || null,
+          data.imagen || null,
+          data.tipo || 'galleta',
+          data.badge || null,
+          Number(data.orden) || 99,
+          nowIso,
+          nowIso
+        );
+      }
+
+      if (data.precioUsd !== undefined && data.precioUsd !== null && Number(data.precioUsd) > 0) {
+        db.prepare('UPDATE precios SET activo = 0, updated_at = ? WHERE producto_id = ?').run(nowIso, prodId);
+        db.prepare(
+          `INSERT INTO precios (id, producto_id, precio_usd, moneda, activo, created_at, updated_at)
+           VALUES (?, ?, ?, 'USD', 1, ?, ?)`
+        ).run(crypto.randomUUID(), prodId, Number(data.precioUsd), nowIso, nowIso);
+      }
+
+      const productos = db
+        .prepare(
+          `SELECT p.*, pr.precio_usd AS precio_usd, pr.moneda AS moneda
+           FROM productos p
+           LEFT JOIN precios pr ON pr.producto_id = p.id AND pr.activo = 1
+           WHERE p.activo = 1
+           ORDER BY p.orden ASC, p.nombre ASC`
+        )
+        .all();
+      return sendJson(res, 200, { ok: true, productos });
     }
 
     // =========================================================================
