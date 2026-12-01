@@ -368,6 +368,9 @@ export default function App() {
 
               <div id="p-food" role="region" aria-label="Menú de galletas">
                 <p className="blurb">{HOME_MENU_COOKIES.blurb}</p>
+                {HOME_MENU_COOKIES.subBlurb && (
+                  <p className="sub-blurb">{HOME_MENU_COOKIES.subBlurb}</p>
+                )}
                 <div className="weekly-edition-wrap">
                   <span className="weekly-edition-badge">{WEEKLY_EDITION_LABEL}</span>
                 </div>
@@ -383,6 +386,9 @@ export default function App() {
                       <div key={item.id} className="item">
                         <div className="row">
                           <span className="nm">{item.name}</span>
+                          {item.badge && (
+                            <span className="item-badge">{item.badge}</span>
+                          )}
                           {item.showPrice && (
                             <span className="pr">
                               {formatCookiePrice(

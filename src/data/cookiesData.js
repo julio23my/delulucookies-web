@@ -100,28 +100,29 @@ export function getStoreOpenStatus() {
   }
 }
 
-export const WEEKLY_EDITION_LABEL = 'Edición de la semana: Cruasán de Almendras';
+export const WEEKLY_EDITION_LABEL = 'Sabor de la semana: Almendra';
 
 // ============================================================================
 // DATOS DEL MENÚ PRINCIPAL (#menu en la Home de delulucookies)
 // ============================================================================
 export const HOME_MENU_COOKIES = {
   blurb: 'Galletas estilo New York: gorditas y absolutamente deliciosas…',
+  subBlurb: 'Horneadas a diario en pequeñas cantidades con procesos 100% artesanales',
   sections: [
     {
       title: 'Galletas Clásicas',
       items: [
         {
           id: 'choco-chip-golden',
-          name: 'Choco Chip Golden',
+          name: 'Golden Dúo',
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.',
         },
         {
           id: 'gingerbread',
-          name: 'Gingerbread',
+          name: 'Navidad',
           image: '/images/hero-cookies.jpg',
-          desc: 'Galleta de canela, jengibre, nuez moscada, chips de chocolate blanco, y sal marina.',
+          desc: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal marina.',
         },
         {
           id: 'oreo',
@@ -142,7 +143,7 @@ export const HOME_MENU_COOKIES = {
         },
         {
           id: 'choco-mani',
-          name: 'Choco Maní',
+          name: 'Reese’s',
           image: '/images/hero-cookies.jpg',
           desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.',
         },
@@ -159,9 +160,10 @@ export const HOME_MENU_COOKIES = {
       items: [
         {
           id: 'cruasan-de-almendras',
-          name: 'Cruasán de Almendras',
+          name: 'Almendra',
+          badge: 'Sabor de la semana',
           image: '/images/cookie-box.jpg',
-          desc: 'Galleta de almendra, notas de amaretto, rellena de frangipane, y almendras fileteadas.',
+          desc: 'Galleta almendrada, rellena de crema a base de almendras, y almendras fileteadas.',
         },
         {
           id: 'pistacho',
@@ -196,22 +198,15 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'caja-navidena',
           name: 'Caja Navideña',
-          desc: '4 galletas: Gingerbread, Lotus, Choco Chip Nutella y Edición especial de la semana.',
-          priceUsd: 14,
+          desc: '4 galletas: Navidad, Lotus, Choco Chip Nutella y Sabor de la semana.',
+          priceUsd: 15,
           showPrice: true,
         },
         {
           id: 'caja-nueva-york',
           name: 'Caja Nueva York',
-          desc: '4 galletas: Choco Chip Golden, Oreo, Choco Maní y Edición especial de la semana.',
-          priceUsd: 14,
-          showPrice: true,
-        },
-        {
-          id: 'caja-especial',
-          name: 'Caja Especial',
-          desc: '6 cake pops: ponqué de Butter Vainilla y cubierta de chocolate.',
-          priceUsd: 10,
+          desc: '4 galletas: Golden Dúo, Oreo, Reese’s y Sabor de la semana.',
+          priceUsd: 15,
           showPrice: true,
         },
       ],
@@ -279,22 +274,15 @@ export const TAKEOUT_PRESENTACIONES = [
     id: 'caja-navidena',
     name: 'Caja Navideña',
     image: '/images/cookie-box.jpg',
-    desc: '4 galletas: Gingerbread, Lotus, Choco Chip Nutella y Edición especial de la semana.',
-    priceUsd: 14,
+    desc: '4 galletas: Navidad, Lotus, Choco Chip Nutella y Sabor de la semana.',
+    priceUsd: 15,
   },
   {
     id: 'caja-nueva-york',
     name: 'Caja Nueva York',
     image: '/images/cookie-classic.jpg',
-    desc: '4 galletas: Choco Chip Golden, Oreo, Choco Maní y Edición especial de la semana.',
-    priceUsd: 14,
-  },
-  {
-    id: 'caja-especial',
-    name: 'Caja Especial',
-    image: '/images/hero-cookies.jpg',
-    desc: '6 cake pops: ponqué de Butter Vainilla y cubierta de chocolate.',
-    priceUsd: 10,
+    desc: '4 galletas: Golden Dúo, Oreo, Reese’s y Sabor de la semana.',
+    priceUsd: 15,
   },
 ];
 
@@ -309,15 +297,15 @@ export const TAKEOUT_STORE_SECTIONS = [
     tiles: [
       {
         id: 'choco-chip-golden',
-        name: 'Choco Chip Golden',
+        name: 'Golden Dúo',
         image: '/images/cookie-classic.jpg',
         desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal marina.',
       },
       {
         id: 'gingerbread',
-        name: 'Gingerbread',
+        name: 'Navidad',
         image: '/images/hero-cookies.jpg',
-        desc: 'Galleta de canela, jengibre, nuez moscada, chips de chocolate blanco, y sal marina.',
+        desc: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal marina.',
       },
       {
         id: 'oreo',
@@ -341,7 +329,7 @@ export const TAKEOUT_STORE_SECTIONS = [
       },
       {
         id: 'choco-mani',
-        name: 'Choco Maní',
+        name: 'Reese’s',
         image: '/images/hero-cookies.jpg',
         desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal marina.',
       },
@@ -361,9 +349,9 @@ export const TAKEOUT_STORE_SECTIONS = [
     tiles: [
       {
         id: 'cruasan-de-almendras',
-        name: 'Cruasán de Almendras',
+        name: 'Almendra',
         image: '/images/cookie-box.jpg',
-        desc: 'Galleta de almendra, notas de amaretto, rellena de frangipane, y almendras fileteadas.',
+        desc: 'Galleta almendrada, rellena de crema a base de almendras, y almendras fileteadas.',
       },
       {
         id: 'pistacho',
