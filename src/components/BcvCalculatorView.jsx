@@ -1248,21 +1248,23 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                     </button>
                   )}
 
-                  <div className="calc-qr-slot">
-                    {activeMethod.qrUrl ? (
-                      <img
-                        src={activeMethod.qrUrl}
-                        alt={`QR de ${activeMethod.label}`}
-                        className="calc-qr-img"
-                      />
-                    ) : (
-                      <div className="calc-qr-placeholder">
-                        <QrCode size={42} />
-                        <span>QR escaneable de {activeMethod.label}</span>
-                        <small>Espacio listo para colocar la imagen QR</small>
-                      </div>
-                    )}
-                  </div>
+                  {activeMethod.qrEnabled !== false && (
+                    <div className="calc-qr-slot">
+                      {activeMethod.qrUrl ? (
+                        <img
+                          src={activeMethod.qrUrl}
+                          alt={`QR de ${activeMethod.label}`}
+                          className="calc-qr-img"
+                        />
+                      ) : (
+                        <div className="calc-qr-placeholder">
+                          <QrCode size={42} />
+                          <span>QR escaneable de {activeMethod.label}</span>
+                          <small>Espacio listo para colocar la imagen QR</small>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
               );
             })()}

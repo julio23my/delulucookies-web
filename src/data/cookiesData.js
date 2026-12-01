@@ -44,7 +44,8 @@ export const PAYMENT_METHODS_CONFIG = [
         value: import.meta.env.VITE_PAGO_MOVIL_BANK || 'Bancaribe',
       },
     ],
-    qrUrl: import.meta.env.VITE_PAGO_MOVIL_QR || '',
+    qrEnabled: true,
+    qrUrl: import.meta.env.VITE_PAGO_MOVIL_QR || '/images/qr/pago-movil-bancaribe.png',
   },
   {
     id: 'binance',
@@ -55,7 +56,8 @@ export const PAYMENT_METHODS_CONFIG = [
         value: import.meta.env.VITE_BINANCE_EMAIL || 'marianatorrensf@gmail.com',
       },
     ],
-    qrUrl: import.meta.env.VITE_BINANCE_QR || '',
+    qrEnabled: true,
+    qrUrl: import.meta.env.VITE_BINANCE_QR || '/images/qr/binance-mariana.png',
   },
   {
     id: 'zelle',
@@ -66,7 +68,8 @@ export const PAYMENT_METHODS_CONFIG = [
         value: import.meta.env.VITE_ZELLE_EMAIL || 'marianatorrensf@gmail.com',
       },
     ],
-    qrUrl: import.meta.env.VITE_ZELLE_QR || '',
+    qrEnabled: false,
+    qrUrl: '',
   },
   {
     id: 'paypal',
@@ -77,7 +80,8 @@ export const PAYMENT_METHODS_CONFIG = [
         value: import.meta.env.VITE_PAYPAL_EMAIL || 'marianatorrensf@gmail.com',
       },
     ],
-    qrUrl: import.meta.env.VITE_PAYPAL_QR || '',
+    qrEnabled: false,
+    qrUrl: '',
   },
 ];
 
