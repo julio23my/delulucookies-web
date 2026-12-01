@@ -434,7 +434,6 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                   <input
                     type="text"
                     autoComplete="username"
-                    placeholder="Ej. delulu"
                     value={loginUsername}
                     onChange={(e) => setLoginUsername(e.target.value)}
                     autoFocus
@@ -446,7 +445,6 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                   <input
                     type="password"
                     autoComplete="current-password"
-                    placeholder="••••••••"
                     value={loginPassword}
                     onChange={(e) => setLoginPassword(e.target.value)}
                   />
