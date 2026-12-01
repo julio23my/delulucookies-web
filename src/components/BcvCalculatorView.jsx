@@ -481,19 +481,6 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
             />
           </a>
           <div className="calc-header-actions">
-            <div className="calc-badge">
-              Tasa BCV: Bs. {Number(bcvRate).toFixed(2)}
-            </div>
-            <button
-              type="button"
-              className="calc-refresh-btn"
-              onClick={handleRefreshBcv}
-              disabled={isRefreshingBcv}
-              title="Consultar tasa actual en bcv.org.ve"
-            >
-              <RefreshCw size={14} className={isRefreshingBcv ? 'spin' : ''} />
-              <span>{isRefreshingBcv ? 'Actualizando...' : 'Actualizar BCV'}</span>
-            </button>
             <div className="calc-user-pill">
               <span>{currentUser.name}</span>
               {currentUser.role === 'admin' && (
@@ -513,6 +500,21 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                 title="Cerrar sesión"
               >
                 <LogOut size={14} />
+              </button>
+            </div>
+            <div className="calc-bcv-row">
+              <div className="calc-badge">
+                Tasa BCV: Bs. {Number(bcvRate).toFixed(2)}
+              </div>
+              <button
+                type="button"
+                className="calc-refresh-btn"
+                onClick={handleRefreshBcv}
+                disabled={isRefreshingBcv}
+                title="Consultar tasa actual en bcv.org.ve"
+              >
+                <RefreshCw size={14} className={isRefreshingBcv ? 'spin' : ''} />
+                <span>{isRefreshingBcv ? 'Actualizando...' : 'Actualizar BCV'}</span>
               </button>
             </div>
           </div>
