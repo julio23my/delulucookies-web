@@ -589,13 +589,26 @@ h2 {
   white-space: nowrap;
 }
 
-.nm small {
+.nm small.nm-tag-muted {
   font-family: var(--sans);
   font-size: 10px;
+  font-weight: 500;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--black);
-  margin-left: 6px;
+  color: #75665b;
+  margin-left: 8px;
+  vertical-align: 2px;
+}
+
+.nm small.nm-tag-weekly {
+  font-family: var(--sans);
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  color: #d32240;
+  margin-left: 8px;
   vertical-align: 2px;
 }
 

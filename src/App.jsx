@@ -414,16 +414,18 @@ export default function App() {
                     {sec.items.map((item) => (
                       <div key={item.id} className="item">
                         <div className="row">
-                          <span className="nm">{item.name}</span>
-                          {item.badge && (
-                            <span
-                              className={`item-badge${
-                                item.badgeSoon ? ' is-soon' : ''
-                              }`}
-                            >
-                              {item.badge}
-                            </span>
-                          )}
+                          <span className="nm">
+                            {item.name}
+                            {item.badge && (
+                              <small
+                                className={
+                                  item.badgeSoon ? 'nm-tag-muted' : 'nm-tag-weekly'
+                                }
+                              >
+                                {item.badge}
+                              </small>
+                            )}
+                          </span>
                           {item.showPrice && (
                             <span className="pr">
                               {formatCookiePrice(

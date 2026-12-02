@@ -198,7 +198,7 @@ function sortSpecialEditions(items, weeklyId = WEEKLY_SPECIAL_ID, withSoonBadge 
     })
     .map((item) => {
       if (item.id === weeklyId) {
-        return { ...item, badge: 'Sabor de la semana', badgeSoon: false };
+        return { ...item, badge: 'sabor de la semana', badgeSoon: false };
       }
       return withSoonBadge
         ? { ...item, badge: 'Próximamente', badgeSoon: true }
@@ -215,11 +215,12 @@ export const HOME_MENU_COOKIES = {
   sections: [
     {
       title: 'Galletas Clásicas',
-      categoryBadge: 'Venta única en feria',
       items: [
         {
           id: 'choco-chip-golden',
           name: 'Choco Butter',
+          badge: 'Venta única en feria',
+          badgeSoon: true,
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal maldon.',
           priceUsd: 4,
@@ -228,6 +229,8 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'gingerbread',
           name: 'Navidad',
+          badge: 'Venta única en feria',
+          badgeSoon: true,
           image: '/images/hero-cookies.jpg',
           desc: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal maldon.',
           priceUsd: 4,
@@ -236,6 +239,8 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'oreo',
           name: 'Oreo',
+          badge: 'Venta única en feria',
+          badgeSoon: true,
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.',
           priceUsd: 4,
@@ -245,11 +250,12 @@ export const HOME_MENU_COOKIES = {
     },
     {
       title: 'Galletas Rellenas',
-      categoryBadge: 'Venta única en feria',
       items: [
         {
           id: 'lotus',
           name: 'Lotus',
+          badge: 'Venta única en feria',
+          badgeSoon: true,
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal maldon.',
           priceUsd: 4.5,
@@ -258,6 +264,8 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'choco-mani',
           name: 'Reese’s',
+          badge: 'Venta única en feria',
+          badgeSoon: true,
           image: '/images/hero-cookies.jpg',
           desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal maldon.',
           priceUsd: 4.5,
@@ -266,6 +274,8 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'choco-chip-nutella',
           name: 'Nutella',
+          badge: 'Venta única en feria',
+          badgeSoon: true,
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas, y sal maldon.',
           priceUsd: 4.5,
