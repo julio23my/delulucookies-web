@@ -141,9 +141,9 @@ async function fetchUsdtFromBinanceP2P() {
         asset: 'USDT',
         fiat: 'VES',
         tradeType: 'BUY',
-        transAmount: 30000,
+        transAmount: 50000,
         page: 1,
-        rows: 8,
+        rows: 10,
       }),
       signal: AbortSignal.timeout(8000),
     }
@@ -153,8 +153,10 @@ async function fetchUsdtFromBinanceP2P() {
   }
   const data = await response.json();
   const prices = (data?.data || [])
+    .filter((item) => item?.privilegeDesc == null) // Excluye anuncios promocionados si los hubiera
     .map((item) => Number(item?.adv?.price))
     .filter((p) => !Number.isNaN(p) && p > 0)
+    .slice(0, 8)
     .sort((a, b) => a - b);
   if (prices.length === 0) {
     throw new Error('Sin anuncios válidos en Binance P2P');
@@ -162,7 +164,7 @@ async function fetchUsdtFromBinanceP2P() {
   const median = prices[Math.floor(prices.length / 2)];
   return {
     rate: Number(median.toFixed(2)),
-    source: 'Binance P2P (USDT/VES)',
+    source: 'Binance P2P Compra (USDT/VES)',
     updatedAt: new Date().toISOString(),
   };
 }
@@ -230,14 +232,14 @@ async function main() {
     }
   }
 
-  console.log('💱 Consultando tasa aproximada USDT -> Bs...');
+  console.log('💱 Consultando tasa aproximada de compra USDT -> Bs...');
   let usdtResult = null;
   try {
-    usdtResult = await fetchUsdtFromDolarApiParalelo();
+    usdtResult = await fetchUsdtFromBinanceP2P();
   } catch (errU1) {
-    console.warn(`⚠️ DolarApi paralelo falló (${errU1.message}). Probando Binance P2P...`);
+    console.warn(`⚠️ Binance P2P falló (${errU1.message}). Probando DolarApi paralelo...`);
     try {
-      usdtResult = await fetchUsdtFromBinanceP2P();
+      usdtResult = await fetchUsdtFromDolarApiParalelo();
     } catch (errU2) {
       const fallbackUsdt = await getCurrentFallbackFromEnv(
         'VITE_USDT_FALLBACK_RATE',
