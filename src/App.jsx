@@ -396,16 +396,17 @@ export default function App() {
                 {HOME_MENU_COOKIES.subBlurb && (
                   <p className="sub-blurb">{HOME_MENU_COOKIES.subBlurb}</p>
                 )}
-                <div className="weekly-edition-wrap">
-                  <span className="weekly-edition-badge">{WEEKLY_EDITION_LABEL}</span>
-                </div>
 
                 {HOME_MENU_COOKIES.sections.map((sec) => (
                   <React.Fragment key={sec.title}>
                     <h3 className="cat">
                       <span>{sec.title}</span>
                     </h3>
-                    {sec.subtitle && <p className="cat-sub">{sec.subtitle}</p>}
+                    {sec.showWeeklyBadge && (
+                      <div className="weekly-edition-wrap" style={{ marginTop: '10px' }}>
+                        <span className="weekly-edition-badge">{WEEKLY_EDITION_LABEL}</span>
+                      </div>
+                    )}
 
                     {sec.items.map((item) => (
                       <div key={item.id} className="item">

@@ -529,6 +529,29 @@ function IngredientArtwork({ id }) {
         </svg>
       );
 
+    case 'tiempo':
+      // Tiempo: reloj de arena minimalista de línea fina con granos cayendo y destellos suaves
+      return (
+        <svg {...baseProps}>
+          {/* Tapa y base del reloj de arena */}
+          <path d="M30 18 H70" />
+          <path d="M33 22 H67" />
+          <path d="M30 82 H70" />
+          <path d="M33 78 H67" />
+          {/* Ampolla superior e inferior */}
+          <path d="M35 22 C35 38 47 46 47 50 C47 54 35 62 35 78" />
+          <path d="M65 22 C65 38 53 46 53 50 C53 54 65 62 65 78" />
+          {/* Arena superior */}
+          <path d="M40 36 Q50 38 60 36" />
+          {/* Hilo y montículo de arena inferior */}
+          <line x1="50" y1="50" x2="50" y2="68" strokeDasharray="1.5 2.5" />
+          <path d="M38 78 Q50 66 62 78" />
+          {/* Destellos minimalistas */}
+          <path d="M22 46 V52 M19 49 H25" />
+          <path d="M78 46 V52 M75 49 H81" />
+        </svg>
+      );
+
     case 'mantequilla':
     default:
       // Mantequilla: bloque de mantequilla francesa con dos porciones cortadas sobre bandeja moldurada y espátula fina
@@ -561,7 +584,7 @@ export default function IngredientsSection() {
     <section id="ingredientes" aria-labelledby="ingredientes-heading">
       <h2 id="ingredientes-heading">Ingredientes</h2>
       <p className="ing-subtext">
-        Donde empieza la magia
+        Dónde empieza la magia
       </p>
       <div className="ing-wrap">
         <div className="ing-grid" role="list">

@@ -8,6 +8,7 @@ import {
   buildWhatsAppUrl,
   formatCookiePrice,
   formatDualPrice,
+  getCurrentMonthName,
 } from '../data/cookiesData';
 import StoreArtwork from './StoreArtwork';
 import { trackEvent } from '../lib/analytics';
@@ -276,8 +277,7 @@ export default function DeluluTakeoutStore({
         .join('\n');
 
       const msgParts = [
-        `¡Hola *${ENV_CONFIG.brandName}*!`,
-        `Nuevo pedido desde *Crear pedido*:`,
+        `¡Hola delulu! Nuevo pedido desde Crear pedido:`,
         ``,
         lines,
         ``,
@@ -327,8 +327,7 @@ export default function DeluluTakeoutStore({
       .join('\n');
 
     const msgParts = [
-      `¡Hola *${ENV_CONFIG.brandName}*!`,
-      `Nuevo pedido desde *Crear pedido*:`,
+      `¡Hola delulu! Nuevo pedido desde Crear pedido:`,
       ``,
       lines,
       ``,
@@ -427,7 +426,7 @@ export default function DeluluTakeoutStore({
             ) : (
               <>
                 Presentaciones disponibles ·{' '}
-                <strong>Diciembre</strong>
+                <strong>{getCurrentMonthName(true)}</strong>
               </>
             )}
           </div>
@@ -549,10 +548,10 @@ export default function DeluluTakeoutStore({
               </nav>
             )}
 
-            {/* Presentaciones pre-armadas con precio (Diciembre) */}
+            {/* Presentaciones pre-armadas con precio */}
             {!IS_BOX_CUSTOMIZATION_ENABLED && (
               <section id="store-presentaciones" className="to-sec">
-                <h2>Presentaciones · Diciembre</h2>
+                <h2>Presentaciones · {getCurrentMonthName(true)}</h2>
                 <ul className="to-tiles">
                   {TAKEOUT_PRESENTACIONES.map((item) => {
                     const qty = presetCart[item.id] || 0;
