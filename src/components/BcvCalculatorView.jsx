@@ -1414,26 +1414,14 @@ export default function BcvCalculatorView({
               <span className="calc-preview-label">Galletas / Productos</span>
               {selectedProducts.length > 0 ? (
                 <ul className="calc-preview-list">
-                  {selectedProducts.map((item) => {
-                    const catalogProd = productos.find((p) => p.id === item.id);
-                    const unitPrice =
-                      catalogProd && Number(catalogProd.precio_usd) > 0
-                        ? Number(catalogProd.precio_usd)
-                        : null;
-                    return (
-                      <li key={item.id}>
-                        <span>
-                          {item.nombre}
-                          {item.cantidad > 1 ? ` ×${item.cantidad}` : ''}
-                        </span>
-                        <strong>
-                          {unitPrice !== null
-                            ? `$${(unitPrice * item.cantidad).toFixed(2)}`
-                            : 'Sin precio fijo'}
-                        </strong>
-                      </li>
-                    );
-                  })}
+                  {selectedProducts.map((item) => (
+                    <li key={item.id}>
+                      <span>{item.nombre}</span>
+                      <strong>
+                        {item.cantidad} {item.cantidad === 1 ? 'ud.' : 'uds.'}
+                      </strong>
+                    </li>
+                  ))}
                 </ul>
               ) : (
                 <p className="calc-preview-empty">Sin productos específicos seleccionados</p>
