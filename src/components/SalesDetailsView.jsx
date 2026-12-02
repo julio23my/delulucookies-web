@@ -12,6 +12,10 @@ import {
   LogOut,
   Lock,
   Search,
+  Download,
+  Award,
+  Layers,
+  Truck,
 } from 'lucide-react';
 import { ENV_CONFIG } from '../data/cookiesData';
 
@@ -72,6 +76,24 @@ function getUsdtRateForDate(dateStr, liveUsdtRate) {
     return HISTORICAL_USDT_RATE;
   }
   return liveUsdtRate;
+}
+
+const WEEKDAY_NAMES = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const WEEKDAY_ORDER = [1, 2, 3, 4, 5, 6, 0]; // Lunes a Domingo
+
+const CATEGORY_TITLES = {
+  clasicas: 'Clásicas',
+  rellenas: 'Rellenas',
+  especiales: 'Ediciones Especiales',
+  presentaciones: 'Presentaciones / Cajas',
+  servicios: 'Servicios (Delivery)',
+  otros: 'Otros',
+};
+
+function getCaracasWeekday(dateStr) {
+  if (!dateStr || dateStr.length < 10) return 0;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
 function formatShortDate(dateStr) {
@@ -238,15 +260,26 @@ export default function SalesDetailsView({ usdtRate }) {
     let bsPaymentsCount = 0;
     let bsPaymentsSumUsd = 0;
     let bsToUsdtTotal = 0;
+    let bcvSum = 0;
     let usedHistorical = false;
     let usedLive = false;
     const usdTypeMap = new Map();
     const hourBuckets = new Array(24).fill(0);
     const sellerMap = new Map();
+    const dayTotalsMap = new Map();
+    const weekdayBuckets = WEEKDAY_ORDER.map((dayIdx) => ({
+      dayIdx,
+      label: WEEKDAY_NAMES[dayIdx],
+      count: 0,
+      usdEquiv: 0,
+    }));
 
     for (const v of filteredSales) {
       const amtUsd = Number(v.montoUsd || 0);
       const dStr = getCaracasDateStr(v.timestamp);
+      bcvSum += Number(v.tasaBcv || 0);
+
+      let saleRealUsd = amtUsd;
       if (v.pagoEnDolares) {
         usdPaymentsCount += 1;
         usdPaymentsSum += amtUsd;
@@ -262,7 +295,23 @@ export default function SalesDetailsView({ usdtRate }) {
         if (dStr && dStr <= HISTORICAL_USDT_CUTOFF) usedHistorical = true;
         else usedLive = true;
         if (rateUsed > 0) {
-          bsToUsdtTotal += Number(v.montoBs || 0) / rateUsed;
+          const usdtVal = Number(v.montoBs || 0) / rateUsed;
+          bsToUsdtTotal += usdtVal;
+          saleRealUsd = usdtVal;
+        }
+      }
+
+      if (dStr) {
+        const dtPrev = dayTotalsMap.get(dStr) || { dateStr: dStr, count: 0, realUsd: 0 };
+        dtPrev.count += 1;
+        dtPrev.realUsd += saleRealUsd;
+        dayTotalsMap.set(dStr, dtPrev);
+
+        const wd = getCaracasWeekday(dStr);
+        const wb = weekdayBuckets.find((b) => b.dayIdx === wd);
+        if (wb) {
+          wb.count += 1;
+          wb.usdEquiv += saleRealUsd;
         }
       }
 
@@ -297,6 +346,13 @@ export default function SalesDetailsView({ usdtRate }) {
           ? `Ref. Bs. ${HISTORICAL_USDT_RATE.toFixed(2)} / USDT`
           : `Ref. Bs. ${effectiveUsdtRate.toFixed(2)} / USDT`;
 
+    const bestDay =
+      Array.from(dayTotalsMap.values()).sort((a, b) => b.realUsd - a.realUsd)[0] || null;
+    const maxWeekdayUsd = Math.max(1, ...weekdayBuckets.map((b) => b.usdEquiv));
+    const avgBcv = count > 0 ? bcvSum / count : 0;
+    const bsSharePct = count > 0 ? Math.round((bsPaymentsCount / count) * 100) : 0;
+    const usdSharePct = count > 0 ? 100 - bsSharePct : 0;
+
     return {
       count,
       totalUsd,
@@ -305,6 +361,12 @@ export default function SalesDetailsView({ usdtRate }) {
       usdPlusUsdtTotal: usdPaymentsSum + bsToUsdtTotal,
       rateHint,
       avgTicketUsd,
+      avgBcv,
+      bsSharePct,
+      usdSharePct,
+      bestDay,
+      weekdayBuckets,
+      maxWeekdayUsd,
       usdPaymentsCount,
       usdPaymentsSum,
       bsPaymentsCount,
@@ -358,9 +420,39 @@ export default function SalesDetailsView({ usdtRate }) {
       withSales.length > 0 ? withSales[withSales.length - 1] : null;
     const zeroSales = list.filter((p) => p.unidades === 0);
 
+    const catMap = new Map();
+    let deliveryCount = 0;
+    let nonServiceUnits = 0;
+    for (const p of list) {
+      if (p.id === 'delivery' || p.categoria === 'servicios') {
+        deliveryCount += p.unidades;
+      } else {
+        nonServiceUnits += p.unidades;
+      }
+      if (p.unidades <= 0) continue;
+      const catKey = p.categoria || 'otros';
+      const prev = catMap.get(catKey) || {
+        key: catKey,
+        label: CATEGORY_TITLES[catKey] || catKey,
+        unidades: 0,
+      };
+      prev.unidades += p.unidades;
+      catMap.set(catKey, prev);
+    }
+
+    const categoryBreakdown = Array.from(catMap.values()).sort(
+      (a, b) => b.unidades - a.unidades
+    );
+    const avgUnitsPerSale =
+      filteredSales.length > 0 ? nonServiceUnits / filteredSales.length : 0;
+
     return {
       list,
       totalUnits,
+      nonServiceUnits,
+      deliveryCount,
+      avgUnitsPerSale,
+      categoryBreakdown,
       mostBought,
       leastBoughtWithSales,
       zeroSales,
@@ -412,6 +504,47 @@ export default function SalesDetailsView({ usdtRate }) {
       .sort((a, b) => b.key.localeCompare(a.key))
       .slice(0, 14);
   }, [ventas, periodMode, effectiveUsdtRate]);
+
+  const handleExportCsv = () => {
+    const escapeCsv = (val) => {
+      const s = String(val ?? '').replace(/"/g, '""');
+      return `"${s}"`;
+    };
+    const header = [
+      'Fecha',
+      'Hora',
+      'Monto USD',
+      'Tasa BCV',
+      'Monto Bs',
+      'Forma de Pago',
+      'Ref',
+      'Productos',
+      'Nota',
+      'Usuario',
+    ];
+    const rows = searchedSales.map((v) => [
+      v.fecha,
+      v.hora,
+      Number(v.montoUsd || 0).toFixed(2),
+      Number(v.tasaBcv || 0).toFixed(2),
+      v.pagoEnDolares ? '0.00' : Number(v.montoBs || 0).toFixed(2),
+      v.pagoEnDolares ? `USD (${v.tipoDolares || 'Efectivo'})` : 'Bolívares (BCV)',
+      v.ultimos4Digitos ? `****${v.ultimos4Digitos}` : '',
+      Array.isArray(v.productos)
+        ? v.productos.map((p) => `${p.nombre} x${p.cantidad}`).join(' | ')
+        : '',
+      v.nota || '',
+      v.usuarioNombre || '',
+    ]);
+    const csv = '\uFEFF' + [header, ...rows].map((r) => r.map(escapeCsv).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ventas-delulu-${periodMode}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   if (isCheckingAuth) {
     return (
@@ -605,6 +738,44 @@ export default function SalesDetailsView({ usdtRate }) {
               </small>
             </div>
           </div>
+
+          {/* Indicadores rápidos adicionales */}
+          <div className="calc-insights-strip">
+            <div className="calc-insight-pill">
+              <Award size={14} />
+              <span>
+                Mejor día:{' '}
+                <strong>
+                  {stats.bestDay
+                    ? `${formatShortDate(stats.bestDay.dateStr)} ($${stats.bestDay.realUsd.toFixed(2)})`
+                    : '—'}
+                </strong>
+              </span>
+            </div>
+            <div className="calc-insight-pill">
+              <Cookie size={14} />
+              <span>
+                Promedio/orden:{' '}
+                <strong>{productAnalytics.avgUnitsPerSale.toFixed(1)} uds.</strong>
+              </span>
+            </div>
+            <div className="calc-insight-pill">
+              <Truck size={14} />
+              <span>
+                Deliveries: <strong>{productAnalytics.deliveryCount}</strong>
+              </span>
+            </div>
+            <div className="calc-insight-pill">
+              <span>
+                Tasa BCV prom.: <strong>Bs. {stats.avgBcv.toFixed(2)}</strong>
+              </span>
+            </div>
+            <div className="calc-insight-pill">
+              <span>
+                Mix cobros: <strong>{stats.bsSharePct}% Bs. · {stats.usdSharePct}% USD</strong>
+              </span>
+            </div>
+          </div>
         </section>
 
         {/* Ranking de galletas / productos */}
@@ -701,6 +872,77 @@ export default function SalesDetailsView({ usdtRate }) {
           )}
         </section>
 
+        {/* Desglose por categoría y por día de la semana */}
+        <div className="calc-details-two-col">
+          <section className="calc-card" aria-label="Ventas por categoría">
+            <div className="calc-kicker">
+              <Layers size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />
+              Categorías
+            </div>
+            <h2 className="calc-section-subtitle">Unidades por categoría</h2>
+
+            {productAnalytics.categoryBreakdown.length === 0 ? (
+              <p className="calc-empty">Sin productos registrados en este período.</p>
+            ) : (
+              <ul className="calc-bars-list">
+                {productAnalytics.categoryBreakdown.map((cat) => {
+                  const pct =
+                    productAnalytics.totalUnits > 0
+                      ? Math.round((cat.unidades / productAnalytics.totalUnits) * 100)
+                      : 0;
+                  return (
+                    <li key={cat.key} className="calc-bar-item">
+                      <div className="calc-bar-meta">
+                        <strong>{cat.label}</strong>
+                        <span className="calc-bar-num">
+                          {cat.unidades} uds. ({pct}%)
+                        </span>
+                      </div>
+                      <div className="calc-bar-track">
+                        <div className="calc-bar-fill" style={{ width: `${Math.max(4, pct)}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="calc-card" aria-label="Ventas por día de la semana">
+            <div className="calc-kicker">
+              <Calendar size={12} style={{ verticalAlign: '-1px', marginRight: 5 }} />
+              Días Fuertes
+            </div>
+            <h2 className="calc-section-subtitle">Ventas por día de la semana</h2>
+
+            {stats.count === 0 ? (
+              <p className="calc-empty">No hay ventas en este período.</p>
+            ) : (
+              <ul className="calc-bars-list">
+                {stats.weekdayBuckets.map((wb) => {
+                  const pct = Math.round((wb.usdEquiv / stats.maxWeekdayUsd) * 100);
+                  return (
+                    <li key={wb.dayIdx} className="calc-bar-item">
+                      <div className="calc-bar-meta">
+                        <strong>{wb.label}</strong>
+                        <span className="calc-bar-num">
+                          ≈ ${wb.usdEquiv.toFixed(2)} ({wb.count} v.)
+                        </span>
+                      </div>
+                      <div className="calc-bar-track">
+                        <div
+                          className="calc-bar-fill"
+                          style={{ width: `${wb.count > 0 ? Math.max(4, pct) : 0}%` }}
+                        />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
+
         {/* Desglose por métodos de pago y comparativa temporal */}
         <div className="calc-details-two-col">
           <section className="calc-card" aria-label="Métodos de pago">
@@ -788,14 +1030,26 @@ export default function SalesDetailsView({ usdtRate }) {
               <p className="calc-storage-note">{periodTitle}</p>
             </div>
 
-            <div className="calc-search-wrap calc-search-compact" style={{ minWidth: 220 }}>
-              <Search size={14} />
-              <input
-                type="text"
-                placeholder="Buscar nota, producto, ref..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+            <div className="calc-details-list-tools">
+              <div className="calc-search-wrap calc-search-compact" style={{ flex: '1 1 220px' }}>
+                <Search size={14} />
+                <input
+                  type="text"
+                  placeholder="Buscar nota, producto, ref..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="calc-download-btn"
+                style={{ width: 'auto' }}
+                onClick={handleExportCsv}
+                disabled={searchedSales.length === 0}
+              >
+                <Download size={14} />
+                <span>Exportar CSV</span>
+              </button>
             </div>
           </div>
 

@@ -3348,6 +3348,41 @@ a.calc-submit-btn:hover {
   color: var(--accent);
 }
 
+.calc-insights-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.calc-insight-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(218, 138, 65, 0.35);
+  background: rgba(255, 255, 255, 0.85);
+  font-size: 12px;
+  color: #444;
+}
+
+.calc-insight-pill svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.calc-insight-pill strong {
+  color: var(--black);
+}
+
+.calc-details-list-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .calc-section-subtitle {
   margin: 0 0 14px;
   font-family: var(--sans);
