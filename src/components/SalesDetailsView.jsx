@@ -64,6 +64,16 @@ function formatBs(amount) {
   });
 }
 
+const HISTORICAL_USDT_CUTOFF = '2026-11-30';
+const HISTORICAL_USDT_RATE = 1087;
+
+function getUsdtRateForDate(dateStr, liveUsdtRate) {
+  if (dateStr && dateStr <= HISTORICAL_USDT_CUTOFF) {
+    return HISTORICAL_USDT_RATE;
+  }
+  return liveUsdtRate;
+}
+
 function formatShortDate(dateStr) {
   if (!dateStr || dateStr.length < 10) return dateStr;
   const [y, m, d] = dateStr.split('-');
@@ -227,12 +237,16 @@ export default function SalesDetailsView({ usdtRate }) {
     let usdPaymentsSum = 0;
     let bsPaymentsCount = 0;
     let bsPaymentsSumUsd = 0;
+    let bsToUsdtTotal = 0;
+    let usedHistorical = false;
+    let usedLive = false;
     const usdTypeMap = new Map();
     const hourBuckets = new Array(24).fill(0);
     const sellerMap = new Map();
 
     for (const v of filteredSales) {
       const amtUsd = Number(v.montoUsd || 0);
+      const dStr = getCaracasDateStr(v.timestamp);
       if (v.pagoEnDolares) {
         usdPaymentsCount += 1;
         usdPaymentsSum += amtUsd;
@@ -244,6 +258,12 @@ export default function SalesDetailsView({ usdtRate }) {
       } else {
         bsPaymentsCount += 1;
         bsPaymentsSumUsd += amtUsd;
+        const rateUsed = getUsdtRateForDate(dStr, effectiveUsdtRate);
+        if (dStr && dStr <= HISTORICAL_USDT_CUTOFF) usedHistorical = true;
+        else usedLive = true;
+        if (rateUsed > 0) {
+          bsToUsdtTotal += Number(v.montoBs || 0) / rateUsed;
+        }
       }
 
       const h = getCaracasHour(v.timestamp);
@@ -270,10 +290,20 @@ export default function SalesDetailsView({ usdtRate }) {
       ...Array.from(usdTypeMap.values()),
     ].filter((m) => m.count > 0);
 
+    const rateHint =
+      usedHistorical && usedLive
+        ? `Ref. Bs. ${HISTORICAL_USDT_RATE} ant. / Bs. ${effectiveUsdtRate.toFixed(2)} hoy`
+        : usedHistorical
+          ? `Ref. Bs. ${HISTORICAL_USDT_RATE.toFixed(2)} / USDT`
+          : `Ref. Bs. ${effectiveUsdtRate.toFixed(2)} / USDT`;
+
     return {
       count,
       totalUsd,
       totalBs,
+      bsToUsdtTotal,
+      usdPlusUsdtTotal: usdPaymentsSum + bsToUsdtTotal,
+      rateHint,
       avgTicketUsd,
       usdPaymentsCount,
       usdPaymentsSum,
@@ -284,7 +314,7 @@ export default function SalesDetailsView({ usdtRate }) {
       peakHourCount,
       sellers: Array.from(sellerMap.values()).sort((a, b) => b.usd - a.usd),
     };
-  }, [filteredSales]);
+  }, [filteredSales, effectiveUsdtRate]);
 
   // Ranking de galletas / productos más y menos llevados en el período
   const productAnalytics = useMemo(() => {
@@ -358,17 +388,30 @@ export default function SalesDetailsView({ usdtRate }) {
         label = `${m}/${y}`;
       }
 
-      const prev = map.get(key) || { key, label, count: 0, usd: 0, bs: 0 };
+      const prev = map.get(key) || {
+        key,
+        label,
+        count: 0,
+        onlyUsd: 0,
+        bs: 0,
+        bsToUsdt: 0,
+      };
       prev.count += 1;
-      prev.usd += Number(v.montoUsd || 0);
-      prev.bs += v.pagoEnDolares ? 0 : Number(v.montoBs || 0);
+      if (v.pagoEnDolares) {
+        prev.onlyUsd += Number(v.montoUsd || 0);
+      } else {
+        const bsVal = Number(v.montoBs || 0);
+        const rateUsed = getUsdtRateForDate(dStr, effectiveUsdtRate);
+        prev.bs += bsVal;
+        if (rateUsed > 0) prev.bsToUsdt += bsVal / rateUsed;
+      }
       map.set(key, prev);
     }
 
     return Array.from(map.values())
       .sort((a, b) => b.key.localeCompare(a.key))
       .slice(0, 14);
-  }, [ventas, periodMode]);
+  }, [ventas, periodMode, effectiveUsdtRate]);
 
   if (isCheckingAuth) {
     return (
@@ -510,22 +553,34 @@ export default function SalesDetailsView({ usdtRate }) {
               <span className="calc-kpi-label">
                 <DollarSign size={13} /> Ingresos USD
               </span>
-              <strong className="calc-kpi-value">${stats.totalUsd.toFixed(2)}</strong>
-              <small>{stats.count} {stats.count === 1 ? 'venta' : 'ventas'}</small>
+              <strong className="calc-kpi-value">${stats.usdPaymentsSum.toFixed(2)}</strong>
+              <small>
+                {stats.usdPaymentsCount} {stats.usdPaymentsCount === 1 ? 'venta' : 'ventas'} en USD
+              </small>
             </div>
 
             <div className="calc-kpi-card">
               <span className="calc-kpi-label">Total Bolívares</span>
               <strong className="calc-kpi-value">Bs. {formatBs(stats.totalBs)}</strong>
-              <small>Solo cobros en Bs.</small>
+              <small>
+                {stats.bsPaymentsCount} {stats.bsPaymentsCount === 1 ? 'venta' : 'ventas'} en Bs.
+              </small>
             </div>
 
             <div className="calc-kpi-card">
               <span className="calc-kpi-label">Bs. → USDT (aprox.)</span>
               <strong className="calc-kpi-value">
-                ≈ ${(effectiveUsdtRate > 0 ? stats.totalBs / effectiveUsdtRate : 0).toFixed(2)}
+                ≈ ${stats.bsToUsdtTotal.toFixed(2)}
               </strong>
-              <small>Ref. Bs. {effectiveUsdtRate.toFixed(2)} / USDT</small>
+              <small>{stats.rateHint}</small>
+            </div>
+
+            <div className="calc-kpi-card is-accent-kpi">
+              <span className="calc-kpi-label">Ingresos USD + USDT</span>
+              <strong className="calc-kpi-value">
+                ≈ ${stats.usdPlusUsdtTotal.toFixed(2)}
+              </strong>
+              <small>Solo USD + Bs. en USDT</small>
             </div>
 
             <div className="calc-kpi-card">
@@ -713,12 +768,10 @@ export default function SalesDetailsView({ usdtRate }) {
                       {row.label} · <small>{row.count} v.</small>
                     </span>
                     <strong>
-                      ${row.usd.toFixed(2)} / Bs. {formatBs(row.bs)}
-                      {row.bs > 0 && effectiveUsdtRate > 0 && (
-                        <small style={{ display: 'block', textAlign: 'right', fontWeight: 500 }}>
-                          ≈ ${(row.bs / effectiveUsdtRate).toFixed(2)} USDT
-                        </small>
-                      )}
+                      USD: ${row.onlyUsd.toFixed(2)} / Bs. {formatBs(row.bs)}
+                      <small style={{ display: 'block', textAlign: 'right', fontWeight: 600 }}>
+                        USD + USDT ≈ ${(row.onlyUsd + row.bsToUsdt).toFixed(2)}
+                      </small>
                     </strong>
                   </li>
                 ))}

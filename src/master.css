@@ -3339,6 +3339,15 @@ a.calc-submit-btn:hover {
   color: #666;
 }
 
+.calc-kpi-card.is-accent-kpi {
+  border-color: var(--accent);
+  background: rgba(211, 34, 64, 0.06);
+}
+
+.calc-kpi-card.is-accent-kpi .calc-kpi-value {
+  color: var(--accent);
+}
+
 .calc-section-subtitle {
   margin: 0 0 14px;
   font-family: var(--sans);
