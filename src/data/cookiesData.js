@@ -176,7 +176,35 @@ export function getCurrentMonthName(capitalize = false) {
   return month.charAt(0).toUpperCase() + month.slice(1);
 }
 
+export const WEEKLY_SPECIAL_ID = 'cruasan-de-almendras';
 export const WEEKLY_EDITION_LABEL = 'Sabor de la semana: Almendra';
+
+const SPECIAL_EDITIONS_ORDER = [
+  'cruasan-de-almendras',
+  'chocolate-dubai',
+  'pistacho',
+  'choco-lotus',
+  'red-velvet',
+];
+
+function sortSpecialEditions(items, weeklyId = WEEKLY_SPECIAL_ID, withSoonBadge = false) {
+  return [...items]
+    .sort((a, b) => {
+      if (a.id === weeklyId) return -1;
+      if (b.id === weeklyId) return 1;
+      const idxA = SPECIAL_EDITIONS_ORDER.indexOf(a.id);
+      const idxB = SPECIAL_EDITIONS_ORDER.indexOf(b.id);
+      return (idxA === -1 ? 99 : idxA) - (idxB === -1 ? 99 : idxB);
+    })
+    .map((item) => {
+      if (item.id === weeklyId) {
+        return { ...item, badge: 'Sabor de la semana', badgeSoon: false };
+      }
+      return withSoonBadge
+        ? { ...item, badge: 'Próximamente', badgeSoon: true }
+        : item;
+    });
+}
 
 // ============================================================================
 // DATOS DEL MENÚ PRINCIPAL (#menu en la Home de delulucookies)
@@ -187,85 +215,112 @@ export const HOME_MENU_COOKIES = {
   sections: [
     {
       title: 'Galletas Clásicas',
+      categoryBadge: 'Venta única en feria',
       items: [
         {
           id: 'choco-chip-golden',
           name: 'Choco Butter',
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y sal maldon.',
+          priceUsd: 4,
+          showPrice: true,
         },
         {
           id: 'gingerbread',
           name: 'Navidad',
           image: '/images/hero-cookies.jpg',
           desc: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y sal maldon.',
+          priceUsd: 4,
+          showPrice: true,
         },
         {
           id: 'oreo',
           name: 'Oreo',
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.',
+          priceUsd: 4,
+          showPrice: true,
         },
       ],
     },
     {
       title: 'Galletas Rellenas',
+      categoryBadge: 'Venta única en feria',
       items: [
         {
           id: 'lotus',
           name: 'Lotus',
           image: '/images/cookie-classic.jpg',
           desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de crema de galletas, y sal maldon.',
+          priceUsd: 4.5,
+          showPrice: true,
         },
         {
           id: 'choco-mani',
           name: 'Reese’s',
           image: '/images/hero-cookies.jpg',
           desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y sal maldon.',
+          priceUsd: 4.5,
+          showPrice: true,
         },
         {
           id: 'choco-chip-nutella',
           name: 'Nutella',
           image: '/images/cookie-classic.jpg',
-          desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.',
+          desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas, y sal maldon.',
+          priceUsd: 4.5,
+          showPrice: true,
         },
       ],
     },
     {
       title: 'Ediciones Especiales',
-      items: [
-        {
-          id: 'cruasan-de-almendras',
-          name: 'Almendra',
-          badge: 'Sabor de la semana',
-          image: '/images/cookie-box.jpg',
-          desc: 'Galleta almendrada, rellena de crema densa a base de almendras, y almendras fileteadas.',
-        },
-        {
-          id: 'pistacho',
-          name: 'Pistacho',
-          image: '/images/cookie-pistachio.jpg',
-          desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de pistacho, y sal maldon.',
-        },
-        {
-          id: 'choco-lotus',
-          name: 'Choco Lotus',
-          image: '/images/hero-cookies.jpg',
-          desc: 'Galleta de chocolate, chips de chocolate, chips de chocolate blanco, rellena de crema de galletas, y sal maldon.',
-        },
-        {
-          id: 'red-velvet',
-          name: 'Red Velvet',
-          image: '/images/cookie-classic.jpg',
-          desc: 'Galleta red velvet, chips de chocolate blanco, rellena de crema, y sal maldon.',
-        },
-        {
-          id: 'chocolate-dubai',
-          name: 'Chocolate Dubai',
-          image: '/images/hero-cookies.jpg',
-          desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y sal maldon.',
-        },
-      ],
+      items: sortSpecialEditions(
+        [
+          {
+            id: 'cruasan-de-almendras',
+            name: 'Almendra',
+            image: '/images/cookie-box.jpg',
+            desc: 'Galleta almendrada, rellena de crema densa a base de almendras, y almendras fileteadas.',
+            priceUsd: 5,
+            showPrice: true,
+          },
+          {
+            id: 'pistacho',
+            name: 'Pistacho',
+            image: '/images/cookie-pistachio.jpg',
+            desc: 'Galleta de vainilla, chips de chocolate blanco, rellena de pistacho, y sal maldon.',
+            priceUsd: 5,
+            showPrice: true,
+          },
+          {
+            id: 'choco-lotus',
+            name: 'Choco Lotus',
+            image: '/images/hero-cookies.jpg',
+            desc: 'Galleta de chocolate, chips de chocolate, chips de chocolate blanco, rellena de crema de galletas, y sal maldon.',
+            priceUsd: 5,
+            showPrice: true,
+          },
+          {
+            id: 'red-velvet',
+            name: 'Red Velvet',
+            image: '/images/cookie-classic.jpg',
+            desc: 'Galleta red velvet, chips de chocolate blanco, rellena de crema, y sal maldon.',
+            priceUsd: 5,
+            showPrice: true,
+          },
+          {
+            id: 'chocolate-dubai',
+            name: 'Chocolate Dubai',
+            image: '/images/hero-cookies.jpg',
+            desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y sal maldon.',
+            priceUsd: 5,
+            showPrice: true,
+          },
+        ],
+        WEEKLY_SPECIAL_ID,
+        true
+      ),
     },
     {
       title: `Presentaciones: ${getCurrentMonthName(false)}`,
@@ -325,6 +380,7 @@ export const INGREDIENTS_LIST = [
   { id: 'cacao-100', name: 'cacao 100%' },
   { id: 'beurre-noisette', name: 'beurre noisette' },
   { id: 'vainilla', name: 'vainilla' },
+  { id: 'butter-vainilla', name: 'butter vainilla' },
   { id: 'caramelo-salado', name: 'caramelo salado' },
   { id: 'sal-marina', name: 'sal maldon' },
   { id: 'almendras', name: 'almendras' },
@@ -335,6 +391,7 @@ export const INGREDIENTS_LIST = [
   { id: 'azucar-morena', name: 'azúcar morena' },
   { id: 'mantequilla', name: 'mantequilla' },
   { id: 'lotus-biscoff', name: 'lotus biscoff' },
+  { id: 'oreo', name: 'oreo' },
   { id: 'gingerbread', name: 'gingerbread' },
   { id: 'canela', name: 'canela' },
   { id: 'jengibre', name: 'jengibre' },
@@ -414,7 +471,7 @@ export const TAKEOUT_STORE_SECTIONS = [
         id: 'choco-chip-nutella',
         name: 'Nutella',
         image: '/images/cookie-classic.jpg',
-        desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas.',
+        desc: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas, y sal maldon.',
       },
     ],
     rows: [],
@@ -423,7 +480,7 @@ export const TAKEOUT_STORE_SECTIONS = [
     id: 'ediciones-especiales',
     title: 'Ediciones Especiales',
     kind: 'cookies',
-    tiles: [
+    tiles: sortSpecialEditions([
       {
         id: 'cruasan-de-almendras',
         name: 'Almendra',
@@ -454,7 +511,7 @@ export const TAKEOUT_STORE_SECTIONS = [
         image: '/images/hero-cookies.jpg',
         desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y sal maldon.',
       },
-    ],
+    ]),
     rows: [],
   },
 ];

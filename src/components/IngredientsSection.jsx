@@ -529,6 +529,42 @@ function IngredientArtwork({ id }) {
         </svg>
       );
 
+    case 'butter-vainilla':
+      // Butter vainilla: frasco gotero minimalista de esencia con gota cayendo y flor sutil
+      return (
+        <svg {...baseProps}>
+          {/* Bulbo y cuello del gotero */}
+          <path d="M46 16 C46 12 54 12 54 16 V24 H46 Z" />
+          <path d="M42 24 H58 V30 H42 Z" />
+          {/* Cuerpo del frasco */}
+          <path d="M38 30 H62 L65 38 V72 C65 77 61 81 56 81 H44 C39 81 35 77 35 72 V38 Z" />
+          {/* Etiqueta y gota interior */}
+          <rect x="41" y="45" width="18" height="22" rx="2" />
+          <path d="M50 51 C47 55 46 58 46 60 A4 4 0 0 0 54 60 C54 58 53 55 50 51 Z" />
+          {/* Destello lateral */}
+          <path d="M26 40 V46 M23 43 H29" />
+          <path d="M74 58 V64 M71 61 H77" />
+        </svg>
+      );
+
+    case 'oreo':
+      // Oreo: galleta sándwich cookies & cream de línea fina con relleno y relieve
+      return (
+        <svg {...baseProps}>
+          {/* Tapa superior e inferior en perspectiva suave */}
+          <ellipse cx="50" cy="40" rx="28" ry="12" />
+          <ellipse cx="50" cy="40" rx="20" ry="7.5" strokeDasharray="2 2.5" />
+          {/* Crema intermedia */}
+          <path d="M23 43 V51 C23 57.5 35 62.5 50 62.5 C65 62.5 77 57.5 77 51 V43" />
+          {/* Base de galleta */}
+          <path d="M22 50 V58 C22 65 34.5 71 50 71 C65.5 71 78 65 78 58 V50" />
+          {/* Migas / trozos */}
+          <circle cx="24" cy="76" r="1.3" fill={STROKE_COLOR} />
+          <circle cx="76" cy="74" r="1.2" fill={STROKE_COLOR} />
+          <path d="M74 26 V32 M71 29 H77" />
+        </svg>
+      );
+
     case 'tiempo':
       // Tiempo: reloj de arena minimalista de línea fina con granos cayendo y destellos suaves
       return (

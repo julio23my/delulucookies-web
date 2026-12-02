@@ -537,6 +537,23 @@ h2 {
   padding: 4px 0;
 }
 
+.cat.has-badge {
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+}
+
+.cat-badge-brown {
+  font-family: var(--sans);
+  font-size: 14px;
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: #7c4a2d;
+  white-space: nowrap;
+}
+
 .item-badge {
   font-family: var(--sans);
   font-size: 14px;
@@ -544,6 +561,10 @@ h2 {
   font-weight: 500;
   color: #d32240;
   white-space: nowrap;
+}
+
+.item-badge.is-soon {
+  color: #8a6f62;
 }
 
 .row {

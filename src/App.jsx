@@ -399,8 +399,11 @@ export default function App() {
 
                 {HOME_MENU_COOKIES.sections.map((sec) => (
                   <React.Fragment key={sec.title}>
-                    <h3 className="cat">
+                    <h3 className={`cat${sec.categoryBadge ? ' has-badge' : ''}`}>
                       <span>{sec.title}</span>
+                      {sec.categoryBadge && (
+                        <span className="cat-badge-brown">{sec.categoryBadge}</span>
+                      )}
                     </h3>
                     {sec.showWeeklyBadge && (
                       <div className="weekly-edition-wrap" style={{ marginTop: '10px' }}>
@@ -413,7 +416,13 @@ export default function App() {
                         <div className="row">
                           <span className="nm">{item.name}</span>
                           {item.badge && (
-                            <span className="item-badge">{item.badge}</span>
+                            <span
+                              className={`item-badge${
+                                item.badgeSoon ? ' is-soon' : ''
+                              }`}
+                            >
+                              {item.badge}
+                            </span>
                           )}
                           {item.showPrice && (
                             <span className="pr">
