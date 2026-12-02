@@ -15,6 +15,7 @@ import {
   Search,
   BarChart3,
   Boxes,
+  Eye,
 } from 'lucide-react';
 import {
   ENV_CONFIG,
@@ -98,6 +99,10 @@ export default function BcvCalculatorView({
   // Confirmación para eliminar registro
   const [saleToDelete, setSaleToDelete] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+
+  // Modal Preview de la orden
+  const [showOrderPreview, setShowOrderPreview] = useState(false);
+  const [copiedOrderPreview, setCopiedOrderPreview] = useState(false);
 
   useEffect(() => {
     document.title = 'Calculadora BCV & Ventas · Delulu Cookies';
@@ -452,6 +457,40 @@ export default function BcvCalculatorView({
       await navigator.clipboard.writeText(text);
       setCopiedFieldKey(key);
       setTimeout(() => setCopiedFieldKey(''), 1800);
+    } catch {
+      // Ignora
+    }
+  };
+
+  const handleCopyOrderPreview = async () => {
+    const lines = ['🍪 *Resumen de Orden · Delulu Cookies*'];
+    if (selectedProducts.length > 0) {
+      lines.push('');
+      lines.push('*Productos:*');
+      for (const p of selectedProducts) {
+        lines.push(`• ${p.nombre}${p.cantidad > 1 ? ` ×${p.cantidad}` : ''}`);
+      }
+    }
+    lines.push('');
+    lines.push(`*Total USD:* $${totalUsd.toFixed(2)}`);
+    if (pagoEnDolares) {
+      lines.push(`*Forma de pago:* Dólares (${tipoDolares})`);
+      lines.push(`*Total a pagar:* $${totalUsd.toFixed(2)} USD`);
+    } else {
+      lines.push(`*Tasa BCV:* Bs. ${Number(parsedRate || 0).toFixed(2)}`);
+      lines.push(`*Total a pagar:* Bs. ${formattedBs}`);
+    }
+    if (last4Digits) {
+      lines.push(`*Ref.:* ****${last4Digits}`);
+    }
+    if (noteInput.trim()) {
+      lines.push(`*Nota:* ${noteInput.trim()}`);
+    }
+
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedOrderPreview(true);
+      setTimeout(() => setCopiedOrderPreview(false), 1800);
     } catch {
       // Ignora
     }
@@ -1092,6 +1131,16 @@ export default function BcvCalculatorView({
             {statusMessage && <p className="calc-msg is-ok">{statusMessage}</p>}
 
             <button
+              type="button"
+              className="calc-preview-btn"
+              onClick={() => setShowOrderPreview(true)}
+              disabled={!isValidAmount || (!pagoEnDolares && !isValidRate)}
+            >
+              <Eye size={15} />
+              <span>Preview</span>
+            </button>
+
+            <button
               type="submit"
               className="calc-submit-btn"
               disabled={isSaving || !isValidAmount || !isValidRate}
@@ -1338,6 +1387,142 @@ export default function BcvCalculatorView({
           </div>
         </div>
       )}
+      {showOrderPreview && (
+        <div
+          className="calc-modal-shade"
+          onClick={() => setShowOrderPreview(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Preview de la orden"
+        >
+          <div className="calc-modal calc-preview-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="calc-modal-close"
+              onClick={() => setShowOrderPreview(false)}
+              aria-label="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="calc-kicker">Resumen de la Orden</div>
+            <h2 className="calc-title" style={{ fontSize: '24px', marginBottom: '14px' }}>
+              Preview del Pedido
+            </h2>
+
+            <div className="calc-preview-section">
+              <span className="calc-preview-label">Galletas / Productos</span>
+              {selectedProducts.length > 0 ? (
+                <ul className="calc-preview-list">
+                  {selectedProducts.map((item) => {
+                    const catalogProd = productos.find((p) => p.id === item.id);
+                    const unitPrice =
+                      catalogProd && Number(catalogProd.precio_usd) > 0
+                        ? Number(catalogProd.precio_usd)
+                        : null;
+                    return (
+                      <li key={item.id}>
+                        <span>
+                          {item.nombre}
+                          {item.cantidad > 1 ? ` ×${item.cantidad}` : ''}
+                        </span>
+                        <strong>
+                          {unitPrice !== null
+                            ? `$${(unitPrice * item.cantidad).toFixed(2)}`
+                            : 'Sin precio fijo'}
+                        </strong>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="calc-preview-empty">Sin productos específicos seleccionados</p>
+              )}
+            </div>
+
+            {selectedAmounts.length > 0 && (
+              <div className="calc-preview-section">
+                <span className="calc-preview-label">Montos sumados</span>
+                <div className="calc-preview-chips">
+                  {selectedAmounts.map((item, idx) => (
+                    <span key={`${item.amount}-${idx}`} className="calc-preview-chip">
+                      {item.label ? `${item.label} ($${item.amount})` : `$${item.amount}`}
+                    </span>
+                  ))}
+                  {validInputUsd > 0 && (
+                    <span className="calc-preview-chip">+ ${validInputUsd.toFixed(2)}</span>
+                  )}
+                </div>
+              </div>
+            )}
+
+            <div className="calc-preview-totals">
+              <div className="calc-preview-row">
+                <span>Total en Dólares</span>
+                <strong>${totalUsd.toFixed(2)} USD</strong>
+              </div>
+
+              {pagoEnDolares ? (
+                <>
+                  <div className="calc-preview-row">
+                    <span>Opción de pago</span>
+                    <strong>Dólares · {tipoDolares}</strong>
+                  </div>
+                  <div className="calc-preview-row is-highlight">
+                    <span>Total a cobrar</span>
+                    <strong>${totalUsd.toFixed(2)} USD</strong>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="calc-preview-row">
+                    <span>Tasa BCV aplicada</span>
+                    <strong>Bs. {Number(parsedRate || 0).toFixed(2)}</strong>
+                  </div>
+                  <div className="calc-preview-row is-highlight">
+                    <span>Total a cobrar (BCV)</span>
+                    <strong>Bs. {formattedBs}</strong>
+                  </div>
+                </>
+              )}
+
+              {last4Digits && (
+                <div className="calc-preview-row">
+                  <span>Últimos 4 dígitos</span>
+                  <strong>****{last4Digits}</strong>
+                </div>
+              )}
+
+              {noteInput.trim() && (
+                <div className="calc-preview-row">
+                  <span>Nota</span>
+                  <strong>{noteInput.trim()}</strong>
+                </div>
+              )}
+            </div>
+
+            <div className="calc-confirm-actions" style={{ marginTop: '16px' }}>
+              <button
+                type="button"
+                className="calc-download-btn"
+                onClick={handleCopyOrderPreview}
+              >
+                {copiedOrderPreview ? <Check size={14} /> : <Copy size={14} />}
+                <span>{copiedOrderPreview ? 'Copiado' : 'Copiar resumen'}</span>
+              </button>
+              <button
+                type="button"
+                className="calc-submit-btn"
+                onClick={() => setShowOrderPreview(false)}
+                style={{ marginTop: 0 }}
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {saleToDelete && (
         <div
           className="calc-modal-shade"
