@@ -3266,7 +3266,7 @@ a.calc-submit-btn:hover {
 
 .calc-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
   gap: 12px;
 }
 
@@ -3647,6 +3647,30 @@ a.calc-payment-btn:focus-visible {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+.calc-badge-usdt {
+  border-color: var(--pink);
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--black);
+}
+
+.calc-result-usdt {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pinkt);
+}
+
+.calc-totals-3col {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 640px) {
+  .calc-totals-3col {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 780px) {

@@ -20,6 +20,7 @@ export default function App() {
   // Visualización de precios en Dólares ('USD') o Bolívares ('VES' a tasa BCV)
   const [currencyMode, setCurrencyMode] = useState('USD');
   const [bcvRate, setBcvRate] = useState(ENV_CONFIG.bcvFallbackRate);
+  const [usdtRate, setUsdtRate] = useState(ENV_CONFIG.usdtFallbackRate);
 
   // Vista activa: 'linkhub' (vista inicial desde Instagram) | 'home' | 'store'
   // Si entra con hash directo (#menu, #story, #ingredientes, #visit), abre la web principal directo en esa sección
@@ -85,6 +86,9 @@ export default function App() {
         const localRes = await fetch('/bcv-rate.json', { cache: 'no-store' });
         if (localRes.ok) {
           const localData = await localRes.json();
+          if (isMounted && localData?.usdtRate && !Number.isNaN(Number(localData.usdtRate))) {
+            setUsdtRate(Number(localData.usdtRate));
+          }
           if (isMounted && localData?.rate && !Number.isNaN(Number(localData.rate))) {
             setBcvRate(Number(localData.rate));
             return;
@@ -165,7 +169,7 @@ export default function App() {
       : '';
 
   if (normalizedPath === '/calculadora/detalles') {
-    return <SalesDetailsView />;
+    return <SalesDetailsView usdtRate={usdtRate} />;
   }
 
   if (normalizedPath === '/calculadora/inventario') {
@@ -176,7 +180,14 @@ export default function App() {
   const isCalculatorPath = normalizedPath === '/calculadora';
 
   if (isCalculatorPath) {
-    return <BcvCalculatorView bcvRate={bcvRate} onBcvRateUpdated={setBcvRate} />;
+    return (
+      <BcvCalculatorView
+        bcvRate={bcvRate}
+        onBcvRateUpdated={setBcvRate}
+        usdtRate={usdtRate}
+        onUsdtRateUpdated={setUsdtRate}
+      />
+    );
   }
 
   // Vista inicial tipo Linktree para quienes entran desde Instagram

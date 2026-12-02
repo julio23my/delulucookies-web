@@ -22,6 +22,7 @@ export const ENV_CONFIG = {
   bcvApiUrl:
     import.meta.env.VITE_BCV_API_URL || 'https://ve.dolarapi.com/v1/dolares/oficial',
   bcvFallbackRate: Number(import.meta.env.VITE_BCV_FALLBACK_RATE) || 896.12,
+  usdtFallbackRate: Number(import.meta.env.VITE_USDT_FALLBACK_RATE) || 1064.86,
   loopVideoUrl: import.meta.env.VITE_LOOP_VIDEO_URL || '/images/delulu-video.mp4',
 };
 

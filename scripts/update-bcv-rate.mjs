@@ -108,29 +108,93 @@ async function fetchFromOpenErApi() {
   };
 }
 
-async function getCurrentFallbackFromEnv() {
+async function fetchUsdtFromDolarApiParalelo() {
+  const response = await fetch('https://ve.dolarapi.com/v1/dolares/paralelo', {
+    headers: { Accept: 'application/json' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) {
+    throw new Error(`DolarApi paralelo respondió con status ${response.status}`);
+  }
+  const data = await response.json();
+  const rate = Number(data?.promedio || data?.venta);
+  if (!rate || Number.isNaN(rate)) {
+    throw new Error('Respuesta inválida de DolarApi paralelo');
+  }
+  return {
+    rate: Number(rate.toFixed(2)),
+    source: 'USDT Paralelo (ve.dolarapi.com)',
+    updatedAt: data?.fechaActualizacion || new Date().toISOString(),
+  };
+}
+
+async function fetchUsdtFromBinanceP2P() {
+  const response = await fetch(
+    'https://p2p.binance.com/bapi/c2c/v2/friendly/c2c/adv/search',
+    {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        asset: 'USDT',
+        fiat: 'VES',
+        tradeType: 'BUY',
+        transAmount: 30000,
+        page: 1,
+        rows: 8,
+      }),
+      signal: AbortSignal.timeout(8000),
+    }
+  );
+  if (!response.ok) {
+    throw new Error(`Binance P2P respondió con status ${response.status}`);
+  }
+  const data = await response.json();
+  const prices = (data?.data || [])
+    .map((item) => Number(item?.adv?.price))
+    .filter((p) => !Number.isNaN(p) && p > 0)
+    .sort((a, b) => a - b);
+  if (prices.length === 0) {
+    throw new Error('Sin anuncios válidos en Binance P2P');
+  }
+  const median = prices[Math.floor(prices.length / 2)];
+  return {
+    rate: Number(median.toFixed(2)),
+    source: 'Binance P2P (USDT/VES)',
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function getCurrentFallbackFromEnv(varName = 'VITE_BCV_FALLBACK_RATE', defaultVal = 928.55) {
   try {
     const envContent = await fs.readFile(ENV_PATH, 'utf-8');
-    const match = envContent.match(/^VITE_BCV_FALLBACK_RATE=(.+)$/m);
+    const regex = new RegExp(`^${varName}=(.+)$`, 'm');
+    const match = envContent.match(regex);
     if (match && !Number.isNaN(Number(match[1]))) {
       return Number(match[1]);
     }
   } catch {
     // Ignorar si no existe
   }
-  return 928.55;
+  return defaultVal;
 }
 
-async function updateEnvFile(newRate) {
+async function updateEnvFile(newRate, newUsdtRate) {
   try {
     let envContent = await fs.readFile(ENV_PATH, 'utf-8');
-    if (/^VITE_BCV_FALLBACK_RATE=/m.test(envContent)) {
-      envContent = envContent.replace(
-        /^VITE_BCV_FALLBACK_RATE=.*/m,
-        `VITE_BCV_FALLBACK_RATE=${newRate}`
-      );
-    } else {
-      envContent += `\nVITE_BCV_FALLBACK_RATE=${newRate}\n`;
+    const upsertVar = (key, val) => {
+      const rx = new RegExp(`^${key}=.*`, 'm');
+      if (rx.test(envContent)) {
+        envContent = envContent.replace(rx, `${key}=${val}`);
+      } else {
+        envContent += `\n${key}=${val}\n`;
+      }
+    };
+    upsertVar('VITE_BCV_FALLBACK_RATE', newRate);
+    if (newUsdtRate) {
+      upsertVar('VITE_USDT_FALLBACK_RATE', newUsdtRate);
     }
     await fs.writeFile(ENV_PATH, envContent, 'utf-8');
   } catch (err) {
@@ -153,7 +217,7 @@ async function main() {
       try {
         result = await fetchFromOpenErApi();
       } catch (err2) {
-        const fallbackRate = await getCurrentFallbackFromEnv();
+        const fallbackRate = await getCurrentFallbackFromEnv('VITE_BCV_FALLBACK_RATE', 928.55);
         console.warn(
           `⚠️ Sin conexión externa (${err2.message}). Usando tasa de respaldo configurada: Bs. ${fallbackRate}`
         );
@@ -166,18 +230,46 @@ async function main() {
     }
   }
 
+  console.log('💱 Consultando tasa aproximada USDT -> Bs...');
+  let usdtResult = null;
+  try {
+    usdtResult = await fetchUsdtFromDolarApiParalelo();
+  } catch (errU1) {
+    console.warn(`⚠️ DolarApi paralelo falló (${errU1.message}). Probando Binance P2P...`);
+    try {
+      usdtResult = await fetchUsdtFromBinanceP2P();
+    } catch (errU2) {
+      const fallbackUsdt = await getCurrentFallbackFromEnv(
+        'VITE_USDT_FALLBACK_RATE',
+        result.rate
+      );
+      console.warn(
+        `⚠️ No se pudo consultar USDT (${errU2.message}). Usando respaldo: Bs. ${fallbackUsdt}`
+      );
+      usdtResult = {
+        rate: fallbackUsdt,
+        source: 'USDT (Respaldo Local .env)',
+        updatedAt: new Date().toISOString(),
+      };
+    }
+  }
+
   const payload = {
     currencyPair: 'USD/VES',
     rate: result.rate,
     source: result.source,
     updatedAt: result.updatedAt,
+    usdtRate: usdtResult.rate,
+    usdtSource: usdtResult.source,
+    usdtUpdatedAt: usdtResult.updatedAt,
     fetchedAt: new Date().toISOString(),
   };
 
   await fs.writeFile(PUBLIC_JSON_PATH, JSON.stringify(payload, null, 2) + '\n', 'utf-8');
-  await updateEnvFile(result.rate);
+  await updateEnvFile(result.rate, usdtResult.rate);
 
   console.log(`✅ Tasa BCV actualizada: 1 USD = Bs. ${result.rate} (${result.source})`);
+  console.log(`✅ Tasa USDT aproximada: 1 USDT = Bs. ${usdtResult.rate} (${usdtResult.source})`);
   console.log(`📄 Guardado en: ${PUBLIC_JSON_PATH}`);
 }
 

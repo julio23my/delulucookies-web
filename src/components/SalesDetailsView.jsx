@@ -70,7 +70,9 @@ function formatShortDate(dateStr) {
   return `${d}/${m}/${y}`;
 }
 
-export default function SalesDetailsView() {
+export default function SalesDetailsView({ usdtRate }) {
+  const effectiveUsdtRate =
+    Number(usdtRate) > 0 ? Number(usdtRate) : ENV_CONFIG.usdtFallbackRate;
   const [authToken, setAuthToken] = useState(
     () => localStorage.getItem(JWT_STORAGE_KEY) || ''
   );
@@ -515,7 +517,15 @@ export default function SalesDetailsView() {
             <div className="calc-kpi-card">
               <span className="calc-kpi-label">Total Bolívares</span>
               <strong className="calc-kpi-value">Bs. {formatBs(stats.totalBs)}</strong>
-              <small>Equivalente BCV registrado</small>
+              <small>Solo cobros en Bs.</small>
+            </div>
+
+            <div className="calc-kpi-card">
+              <span className="calc-kpi-label">Bs. → USDT (aprox.)</span>
+              <strong className="calc-kpi-value">
+                ≈ ${(effectiveUsdtRate > 0 ? stats.totalBs / effectiveUsdtRate : 0).toFixed(2)}
+              </strong>
+              <small>Ref. Bs. {effectiveUsdtRate.toFixed(2)} / USDT</small>
             </div>
 
             <div className="calc-kpi-card">
@@ -704,6 +714,11 @@ export default function SalesDetailsView() {
                     </span>
                     <strong>
                       ${row.usd.toFixed(2)} / Bs. {formatBs(row.bs)}
+                      {row.bs > 0 && effectiveUsdtRate > 0 && (
+                        <small style={{ display: 'block', textAlign: 'right', fontWeight: 500 }}>
+                          ≈ ${(row.bs / effectiveUsdtRate).toFixed(2)} USDT
+                        </small>
+                      )}
                     </strong>
                   </li>
                 ))}

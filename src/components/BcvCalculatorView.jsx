@@ -35,7 +35,14 @@ function getCaracasDateStr(dateInput = new Date()) {
   }).format(d);
 }
 
-export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
+export default function BcvCalculatorView({
+  bcvRate,
+  onBcvRateUpdated,
+  usdtRate,
+  onUsdtRateUpdated,
+}) {
+  const effectiveUsdtRate =
+    Number(usdtRate) > 0 ? Number(usdtRate) : ENV_CONFIG.usdtFallbackRate;
   // Estado de autenticación JWT
   const [authToken, setAuthToken] = useState(() => localStorage.getItem(JWT_STORAGE_KEY) || '');
   const [currentUser, setCurrentUser] = useState(null);
@@ -399,11 +406,18 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
       }
       if (res.ok) {
         const data = await res.json();
+        if (data?.usdtRate && !Number.isNaN(Number(data.usdtRate))) {
+          if (onUsdtRateUpdated) onUsdtRateUpdated(Number(data.usdtRate));
+        }
         if (data?.rate && !Number.isNaN(Number(data.rate))) {
           const nextRate = Number(data.rate);
           setCustomRate(String(nextRate));
           if (onBcvRateUpdated) onBcvRateUpdated(nextRate);
-          setStatusMessage(`Tasa BCV actualizada: Bs. ${nextRate.toFixed(2)}`);
+          setStatusMessage(
+            `Tasas actualizadas · BCV: Bs. ${nextRate.toFixed(2)}${
+              data?.usdtRate ? ` · USDT ≈ Bs. ${Number(data.usdtRate).toFixed(2)}` : ''
+            }`
+          );
           setTimeout(() => setStatusMessage(''), 3000);
           setIsRefreshingBcv(false);
           return;
@@ -663,6 +677,9 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
             <div className="calc-bcv-row">
               <div className="calc-badge">
                 Tasa BCV: Bs. {Number(bcvRate).toFixed(2)}
+              </div>
+              <div className="calc-badge calc-badge-usdt" title="Referencia aproximada USDT/VES">
+                USDT ≈ Bs. {effectiveUsdtRate.toFixed(2)}
               </div>
               <button
                 type="button"
@@ -933,6 +950,12 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                 <div className="calc-result-value">
                   {pagoEnDolares ? `$${totalUsd.toFixed(2)} USD` : `Bs. ${formattedBs}`}
                 </div>
+                {!pagoEnDolares && calculatedBs > 0 && effectiveUsdtRate > 0 && (
+                  <span className="calc-result-usdt">
+                    ≈ ${(calculatedBs / effectiveUsdtRate).toFixed(2)} USDT (tasa ref. Bs.{' '}
+                    {effectiveUsdtRate.toFixed(2)})
+                  </span>
+                )}
               </div>
               <button
                 type="button"
@@ -1105,7 +1128,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
             </div>
           </div>
 
-          <div className="calc-totals-row">
+          <div className="calc-totals-row calc-totals-3col">
             <div>
               <span>Total USD</span>
               <strong>{formatCookiePrice(totalSalesUsd, 'USD', bcvRate)}</strong>
@@ -1118,6 +1141,12 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
                 })}
+              </strong>
+            </div>
+            <div>
+              <span>Bs. → USDT (aprox.)</span>
+              <strong>
+                ≈ ${(effectiveUsdtRate > 0 ? totalSalesBs / effectiveUsdtRate : 0).toFixed(2)} USDT
               </strong>
             </div>
           </div>
