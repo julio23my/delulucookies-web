@@ -215,7 +215,10 @@ export default function SalesDetailsView() {
   const stats = useMemo(() => {
     const count = filteredSales.length;
     const totalUsd = filteredSales.reduce((s, v) => s + Number(v.montoUsd || 0), 0);
-    const totalBs = filteredSales.reduce((s, v) => s + Number(v.montoBs || 0), 0);
+    const totalBs = filteredSales.reduce(
+      (s, v) => s + (v.pagoEnDolares ? 0 : Number(v.montoBs || 0)),
+      0
+    );
     const avgTicketUsd = count > 0 ? totalUsd / count : 0;
 
     let usdPaymentsCount = 0;
@@ -356,7 +359,7 @@ export default function SalesDetailsView() {
       const prev = map.get(key) || { key, label, count: 0, usd: 0, bs: 0 };
       prev.count += 1;
       prev.usd += Number(v.montoUsd || 0);
-      prev.bs += Number(v.montoBs || 0);
+      prev.bs += v.pagoEnDolares ? 0 : Number(v.montoBs || 0);
       map.set(key, prev);
     }
 
@@ -739,7 +742,9 @@ export default function SalesDetailsView() {
                   <div className="calc-sale-main">
                     <div className="calc-sale-amounts">
                       <strong>${Number(v.montoUsd).toFixed(2)}</strong>
-                      <span className="calc-sale-bs">Bs. {formatBs(v.montoBs)}</span>
+                      {!v.pagoEnDolares && (
+                        <span className="calc-sale-bs">Bs. {formatBs(v.montoBs)}</span>
+                      )}
                     </div>
                     <div className="calc-sale-meta">
                       <span>

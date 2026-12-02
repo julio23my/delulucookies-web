@@ -88,6 +88,10 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   const [selectedProducts, setSelectedProducts] = useState([]);
   const [bottomProductSearch, setBottomProductSearch] = useState('');
 
+  // Confirmación para eliminar registro
+  const [saleToDelete, setSaleToDelete] = useState(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
   useEffect(() => {
     document.title = 'Calculadora BCV & Ventas · Delulu Cookies';
     let robotsMeta = document.querySelector('meta[name="robots"]');
@@ -510,9 +514,11 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
     }
   };
 
-  const handleDeleteSale = async (id) => {
+  const handleConfirmDeleteSale = async () => {
+    if (!saleToDelete) return;
+    setIsDeleting(true);
     try {
-      const res = await fetch(`/api/ventas/${encodeURIComponent(id)}`, {
+      const res = await fetch(`/api/ventas/${encodeURIComponent(saleToDelete.id)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${authToken}` },
       });
@@ -525,9 +531,12 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
         if (Array.isArray(data?.ventas)) {
           setVentas(data.ventas);
         }
+        setSaleToDelete(null);
       }
     } catch {
       setErrorMessage('No se pudo eliminar el registro.');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -549,7 +558,10 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
   };
 
   const totalSalesUsd = todayVentas.reduce((sum, v) => sum + (Number(v.montoUsd) || 0), 0);
-  const totalSalesBs = todayVentas.reduce((sum, v) => sum + (Number(v.montoBs) || 0), 0);
+  const totalSalesBs = todayVentas.reduce(
+    (sum, v) => sum + (v.pagoEnDolares ? 0 : Number(v.montoBs) || 0),
+    0
+  );
 
   // Pantalla de carga inicial / Login JWT
   if (isCheckingAuth || !currentUser) {
@@ -914,16 +926,19 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
             <div className="calc-result-box">
               <div>
                 <span className="calc-result-label">
-                  Total a cobrar en Bolívares
-                  {isValidAmount && ` · $${totalUsd.toFixed(2)} USD`}
+                  {pagoEnDolares
+                    ? `Pago en Dólares (${tipoDolares}) · No suma en Bs.`
+                    : `Total a cobrar en Bolívares${isValidAmount ? ` · $${totalUsd.toFixed(2)} USD` : ''}`}
                 </span>
-                <div className="calc-result-value">Bs. {formattedBs}</div>
+                <div className="calc-result-value">
+                  {pagoEnDolares ? `$${totalUsd.toFixed(2)} USD` : `Bs. ${formattedBs}`}
+                </div>
               </div>
               <button
                 type="button"
                 className="calc-copy-btn"
                 onClick={handleCopyBs}
-                disabled={!isValidAmount || !isValidRate}
+                disabled={pagoEnDolares || !isValidAmount || !isValidRate}
                 title="Copiar monto en Bolívares"
               >
                 {copiedBs ? <Check size={16} /> : <Copy size={16} />}
@@ -1118,13 +1133,15 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                   <div className="calc-sale-main">
                     <div className="calc-sale-amounts">
                       <strong>${Number(v.montoUsd).toFixed(2)}</strong>
-                      <span className="calc-sale-bs">
-                        Bs.{' '}
-                        {Number(v.montoBs).toLocaleString('es-VE', {
-                          minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
-                        })}
-                      </span>
+                      {!v.pagoEnDolares && (
+                        <span className="calc-sale-bs">
+                          Bs.{' '}
+                          {Number(v.montoBs).toLocaleString('es-VE', {
+                            minimumFractionDigits: 2,
+                            maximumFractionDigits: 2,
+                          })}
+                        </span>
+                      )}
                     </div>
                     <div className="calc-sale-meta">
                       <span>
@@ -1158,7 +1175,7 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                   <button
                     type="button"
                     className="calc-delete-btn"
-                    onClick={() => handleDeleteSale(v.id)}
+                    onClick={() => setSaleToDelete(v)}
                     aria-label="Eliminar venta"
                     title="Eliminar registro"
                   >
@@ -1289,6 +1306,61 @@ export default function BcvCalculatorView({ bcvRate, onBcvRateUpdated }) {
                 </div>
               );
             })()}
+          </div>
+        </div>
+      )}
+      {saleToDelete && (
+        <div
+          className="calc-modal-shade"
+          onClick={() => !isDeleting && setSaleToDelete(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Confirmar eliminación"
+        >
+          <div className="calc-modal calc-confirm-modal" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="calc-modal-close"
+              onClick={() => !isDeleting && setSaleToDelete(null)}
+              aria-label="Cerrar"
+            >
+              <X size={18} />
+            </button>
+
+            <div className="calc-kicker">Confirmar acción</div>
+            <h2 className="calc-title" style={{ fontSize: '22px', marginBottom: '8px' }}>
+              ¿Eliminar registro de venta?
+            </h2>
+            <p className="calc-storage-note" style={{ fontSize: '14px', marginBottom: '16px', color: '#444' }}>
+              Vas a eliminar la venta de <strong>${Number(saleToDelete.montoUsd).toFixed(2)}</strong>
+              {!saleToDelete.pagoEnDolares &&
+                ` (Bs. ${Number(saleToDelete.montoBs).toLocaleString('es-VE', {
+                  minimumFractionDigits: 2,
+                  maximumFractionDigits: 2,
+                })})`}
+              {saleToDelete.fechaHoraExacta ? ` del ${saleToDelete.fechaHoraExacta}` : ''}. Esta
+              acción no se puede deshacer.
+            </p>
+
+            <div className="calc-confirm-actions">
+              <button
+                type="button"
+                className="calc-download-btn"
+                onClick={() => setSaleToDelete(null)}
+                disabled={isDeleting}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="calc-submit-btn"
+                onClick={handleConfirmDeleteSale}
+                disabled={isDeleting}
+                style={{ marginTop: 0 }}
+              >
+                {isDeleting ? 'Eliminando...' : 'Sí, eliminar'}
+              </button>
+            </div>
           </div>
         </div>
       )}

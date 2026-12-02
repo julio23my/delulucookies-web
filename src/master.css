@@ -3639,6 +3639,16 @@ a.calc-payment-btn:focus-visible {
   cursor: not-allowed;
 }
 
+.calc-confirm-modal {
+  max-width: 420px;
+}
+
+.calc-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
 @media (max-width: 780px) {
   .calc-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

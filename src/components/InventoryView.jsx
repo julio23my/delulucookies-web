@@ -20,6 +20,7 @@ const CATEGORY_LABELS = {
   rellenas: 'Rellenas',
   especiales: 'Especiales',
   presentaciones: 'Presentaciones',
+  servicios: 'Servicios',
 };
 
 function formatCaracasDateTime(isoStr) {

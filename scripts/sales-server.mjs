@@ -182,6 +182,8 @@ if (productsCountRow.cnt === 0) {
     // Presentaciones (cajas con precio)
     { id: 'caja-navidena', nombre: 'Caja Navideña', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Navidad, Lotus, Choco Chip Nutella y Sabor de la semana.', imagen: '/images/cookie-box.jpg', precioUsd: 15, orden: 12 },
     { id: 'caja-nueva-york', nombre: 'Caja Nueva York', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Golden Dúo, Oreo, Reese’s y Sabor de la semana.', imagen: '/images/cookie-classic.jpg', precioUsd: 15, orden: 13 },
+    // Servicios
+    { id: 'delivery', nombre: 'Delivery', categoria: 'servicios', tipo: 'servicio', descripcion: 'Servicio de envío / delivery.', imagen: null, orden: 14 },
   ];
 
   const insertProd = db.prepare(
@@ -637,7 +639,7 @@ const server = http.createServer(async (req, res) => {
       });
 
       const uuid = crypto.randomUUID();
-      const montoBs = Number((montoUsd * tasaBcv).toFixed(2));
+      const montoBs = pagoEnDolares ? 0 : Number((montoUsd * tasaBcv).toFixed(2));
       const fechaHoraExacta = `${fechaVe} ${horaVe}`;
       const nota = typeof data.nota === 'string' && data.nota.trim() ? data.nota.trim() : null;
       const productosSeleccionados = Array.isArray(data.productos)
