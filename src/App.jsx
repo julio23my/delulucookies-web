@@ -397,10 +397,19 @@ export default function App() {
                   <p className="sub-blurb">{HOME_MENU_COOKIES.subBlurb}</p>
                 )}
 
-                {HOME_MENU_COOKIES.sections.map((sec) => (
+                {HOME_MENU_COOKIES.sections.map((sec) => {
+                  const catPriceLabel = sec.categoryPriceUsd
+                    ? currencyMode === 'USD'
+                      ? `$${sec.categoryPriceUsd}`
+                      : formatCookiePrice(sec.categoryPriceUsd, currencyMode, bcvRate)
+                    : null;
+                  return (
                   <React.Fragment key={sec.title}>
                     <h3 className={`cat${sec.categoryBadge ? ' has-badge' : ''}`}>
-                      <span>{sec.title}</span>
+                      <span>
+                        {sec.title}
+                        {catPriceLabel ? `: ${catPriceLabel}` : ''}
+                      </span>
                       {sec.categoryBadge && (
                         <span className="cat-badge-brown">{sec.categoryBadge}</span>
                       )}
@@ -419,7 +428,11 @@ export default function App() {
                             {item.badge && (
                               <small
                                 className={
-                                  item.badgeSoon ? 'nm-tag-muted' : 'nm-tag-weekly'
+                                  item.badgeVariant === 'weekly'
+                                    ? 'nm-tag-weekly'
+                                    : item.badgeVariant === 'feria'
+                                      ? 'nm-tag-feria'
+                                      : 'nm-tag-muted'
                                 }
                               >
                                 {item.badge}
@@ -440,7 +453,8 @@ export default function App() {
                       </div>
                     ))}
                   </React.Fragment>
-                ))}
+                  );
+                })}
               </div>
 
               <p className="legend">Tasa BCV Bs. {bcvRate.toFixed(2)}</p>
