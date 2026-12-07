@@ -177,7 +177,7 @@ export function getCurrentMonthName(capitalize = false) {
 }
 
 export const WEEKLY_SPECIAL_ID = 'chocolate-dubai';
-export const WEEKLY_EDITION_LABEL = 'Sabor de la semana: Chocolate Dubai';
+export const WEEKLY_EDITION_LABEL = 'Sabor de la semana: Dubai';
 
 const SPECIAL_EDITIONS_ORDER = [
   'chocolate-dubai',
@@ -216,7 +216,7 @@ export const HOME_MENU_COOKIES = {
       items: [
         {
           id: 'choco-chip-golden',
-          name: 'Choco Butter',
+          name: 'Butter',
           badge: 'unidad en feria',
           badgeVariant: 'feria',
           image: '/images/cookie-classic.jpg',
@@ -283,9 +283,9 @@ export const HOME_MENU_COOKIES = {
         [
           {
             id: 'chocolate-dubai',
-            name: 'Chocolate Dubai',
+            name: 'Dubai',
             image: '/images/hero-cookies.jpg',
-            desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y hojuelas de sal marina.',
+            desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de pistacho y kadaif, y hojuelas de sal marina.',
             priceUsd: 5,
           },
           {
@@ -297,7 +297,7 @@ export const HOME_MENU_COOKIES = {
           },
         ],
         WEEKLY_SPECIAL_ID,
-        true
+        false
       ),
     },
     {
@@ -307,7 +307,7 @@ export const HOME_MENU_COOKIES = {
         {
           id: 'caja-navidena',
           name: 'Caja Navideña',
-          desc: '4 galletas: Navidad, Almendra, Nutella, Choco Butter.',
+          desc: '4 galletas: Navidad, Almendra, Nutella, Butter.',
           priceUsd: 15,
           showPrice: true,
         },
@@ -384,7 +384,7 @@ export const TAKEOUT_PRESENTACIONES = [
     id: 'caja-navidena',
     name: 'Caja Navideña',
     image: '/images/cookie-box.jpg',
-    desc: '4 galletas: Navidad, Almendra, Nutella, Choco Butter.',
+    desc: '4 galletas: Navidad, Almendra, Nutella, Butter.',
     priceUsd: 15,
   },
   {
@@ -407,7 +407,7 @@ export const TAKEOUT_STORE_SECTIONS = [
     tiles: [
       {
         id: 'choco-chip-golden',
-        name: 'Choco Butter',
+        name: 'Butter',
         image: '/images/cookie-classic.jpg',
         desc: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y hojuelas de sal marina.',
       },
@@ -459,9 +459,9 @@ export const TAKEOUT_STORE_SECTIONS = [
     tiles: sortSpecialEditions([
       {
         id: 'chocolate-dubai',
-        name: 'Chocolate Dubai',
+        name: 'Dubai',
         image: '/images/hero-cookies.jpg',
-        desc: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y hojuelas de sal marina.',
+        desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de pistacho y kadaif, y hojuelas de sal marina.',
       },
       {
         id: 'cruasan-de-almendras',

@@ -166,7 +166,7 @@ if (productsCountRow.cnt === 0) {
   const nowIso = new Date().toISOString();
   const INITIAL_PRODUCTS = [
     // Clásicas
-    { id: 'choco-chip-golden', nombre: 'Choco Butter', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y hojuelas de sal marina.', imagen: '/images/cookie-classic.jpg', precioUsd: 3.5, orden: 1 },
+    { id: 'choco-chip-golden', nombre: 'Butter', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de beurre noisette, chips de chocolate, chips de chocolate blanco y hojuelas de sal marina.', imagen: '/images/cookie-classic.jpg', precioUsd: 3.5, orden: 1 },
     { id: 'gingerbread', nombre: 'Navidad', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta especiada estilo gingerbread, chips de chocolate blanco, y hojuelas de sal marina.', imagen: '/images/hero-cookies.jpg', precioUsd: 3.5, orden: 2 },
     { id: 'oreo', nombre: 'Oreo', categoria: 'clasicas', tipo: 'galleta', descripcion: 'Galleta de Oreo, chips de chocolate, chips de chocolate blanco y trozos de Oreo.', imagen: '/images/cookie-classic.jpg', precioUsd: 3.5, orden: 3 },
     // Rellenas
@@ -174,10 +174,10 @@ if (productsCountRow.cnt === 0) {
     { id: 'choco-mani', nombre: 'Reese’s', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de chocolate 100%, chips de chocolate, rellena de mantequilla de maní, y hojuelas de sal marina.', imagen: '/images/hero-cookies.jpg', precioUsd: 4, orden: 5 },
     { id: 'choco-chip-nutella', nombre: 'Nutella', categoria: 'rellenas', tipo: 'galleta', descripcion: 'Galleta de vainilla, chips de chocolate, rellena de crema de avellanas, y hojuelas de sal marina.', imagen: '/images/cookie-classic.jpg', precioUsd: 4, orden: 6 },
     // Ediciones Especiales
-    { id: 'chocolate-dubai', nombre: 'Chocolate Dubai', categoria: 'especiales', tipo: 'galleta', badge: 'sabor de la semana', descripcion: 'Galleta de chocolate, chips de chocolate, rellena de pistacho con kadaif, y hojuelas de sal marina.', imagen: '/images/hero-cookies.jpg', precioUsd: 5, orden: 7 },
+    { id: 'chocolate-dubai', nombre: 'Dubai', categoria: 'especiales', tipo: 'galleta', badge: 'sabor de la semana', descripcion: 'Galleta de chocolate 100%, chips de chocolate, rellena de pistacho y kadaif, y hojuelas de sal marina.', imagen: '/images/hero-cookies.jpg', precioUsd: 5, orden: 7 },
     { id: 'cruasan-de-almendras', nombre: 'Almendra', categoria: 'especiales', tipo: 'galleta', descripcion: 'Galleta almendrada, rellena de crema densa a base de almendras, y almendras fileteadas.', imagen: '/images/cookie-box.jpg', precioUsd: 5, orden: 8 },
     // Presentaciones (cajas con precio)
-    { id: 'caja-navidena', nombre: 'Caja Navideña', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Navidad, Almendra, Nutella, Choco Butter.', imagen: '/images/cookie-box.jpg', precioUsd: 15, orden: 12 },
+    { id: 'caja-navidena', nombre: 'Caja Navideña', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Navidad, Almendra, Nutella, Butter.', imagen: '/images/cookie-box.jpg', precioUsd: 15, orden: 12 },
     { id: 'caja-nueva-york', nombre: 'Caja Nueva York', categoria: 'presentaciones', tipo: 'caja', descripcion: '4 galletas: Sabor de la semana, Oreo, Lotus, Reese’s.', imagen: '/images/cookie-classic.jpg', precioUsd: 15, orden: 13 },
     // Servicios
     { id: 'delivery', nombre: 'Delivery', categoria: 'servicios', tipo: 'servicio', descripcion: 'Servicio de envío / delivery.', imagen: null, orden: 14 },
