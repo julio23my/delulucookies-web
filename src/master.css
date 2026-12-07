@@ -468,16 +468,15 @@ h2 {
 
 .sub-blurb {
   text-align: center;
-  color: var(--black);
+  color: #75665b;
   max-width: 620px;
   margin: -16px auto 24px;
   font-family: var(--sans);
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  font-style: normal;
-  opacity: 0.85;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+  font-style: italic;
 }
 
 .cat {

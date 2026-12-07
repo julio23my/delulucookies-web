@@ -565,6 +565,26 @@ function IngredientArtwork({ id }) {
         </svg>
       );
 
+    case 'dulce-de-leche':
+      // Dulce de leche: frasco artesanal abierto con cuchara y gota cremosa cayendo
+      return (
+        <svg {...baseProps}>
+          {/* Boca y borde del frasco */}
+          <ellipse cx="50" cy="30" rx="19" ry="5.5" />
+          <path d="M31 30 V36 C31 39 39.5 41.5 50 41.5 C60.5 41.5 69 39 69 36 V30" />
+          {/* Cuerpo del frasco */}
+          <path d="M33 38 L29 46 V74 C29 79 34 83 41 83 H59 C66 83 71 79 71 74 V46 L67 38" />
+          {/* Cuchara asomando por arriba */}
+          <path d="M55 29 L66 15" />
+          <ellipse cx="68" cy="13.5" rx="3.5" ry="2.2" transform="rotate(-35 68 13.5)" />
+          {/* Onda cremosa / dulce de leche dentro y gota */}
+          <path d="M30 53 Q40 49 50 53 T70 53" />
+          <path d="M40 34 C40 41 44 46 44 50 A3 3 0 0 1 38 50 C38 46 40 41 40 34 Z" />
+          {/* Destello lateral */}
+          <path d="M21 56 V62 M18 59 H24" />
+        </svg>
+      );
+
     case 'tiempo':
       // Tiempo: reloj de arena minimalista de línea fina con granos cayendo y destellos suaves
       return (
