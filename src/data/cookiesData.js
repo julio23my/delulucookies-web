@@ -207,11 +207,13 @@ function sortSpecialEditions(items, weeklyId = WEEKLY_SPECIAL_ID, withSoonBadge 
 // DATOS DEL MENÚ PRINCIPAL (#menu en la Home de delulucookies)
 // ============================================================================
 export const HOME_MENU_COOKIES = {
-  blurb: 'Galletas estilo New York: gorditas y absolutamente deliciosas…',
+  blurb:
+    '¿Qué define una galleta al estilo New York? Una experiencia de galleta grande e intensa: absolutamente deliciosas, de textura única, borde crujiente, centro suave y meloso…',
   subBlurb: 'Horneadas a diario en pequeñas cantidades con procesos 100% artesanales',
   sections: [
     {
       title: 'Galletas Clásicas',
+      subtitle: 'Recetas esenciales · Notas, masa y textura',
       categoryPriceUsd: 3.5,
       items: [
         {
@@ -245,6 +247,7 @@ export const HOME_MENU_COOKIES = {
     },
     {
       title: 'Galletas Rellenas',
+      subtitle: 'Recetas elevadas · Rellenos clásicos',
       categoryPriceUsd: 4,
       items: [
         {
@@ -278,7 +281,8 @@ export const HOME_MENU_COOKIES = {
     },
     {
       title: 'Ediciones Especiales',
-      categoryPriceUsd: 5,
+      subtitle: 'Recetas únicas · Tiempo limitado',
+      categoryPriceUsd: 4.5,
       items: sortSpecialEditions(
         [
           {
@@ -286,14 +290,14 @@ export const HOME_MENU_COOKIES = {
             name: 'Dubai',
             image: '/images/hero-cookies.jpg',
             desc: 'Galleta de chocolate 100%, chips de chocolate, rellena de pistacho y kadaif, y hojuelas de sal marina.',
-            priceUsd: 5,
+            priceUsd: 4.5,
           },
           {
             id: 'cruasan-de-almendras',
             name: 'Almendra',
             image: '/images/cookie-box.jpg',
             desc: 'Galleta almendrada, rellena de crema densa a base de almendras, y almendras fileteadas.',
-            priceUsd: 5,
+            priceUsd: 4.5,
           },
         ],
         WEEKLY_SPECIAL_ID,
@@ -302,6 +306,7 @@ export const HOME_MENU_COOKIES = {
     },
     {
       title: `Presentaciones: ${getCurrentMonthName(false)}`,
+      subtitle: 'Selección de la casa · Caja con lazo',
       showWeeklyBadge: true,
       items: [
         {

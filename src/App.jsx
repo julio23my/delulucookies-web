@@ -397,7 +397,7 @@ export default function App() {
                   <p className="sub-blurb">{HOME_MENU_COOKIES.subBlurb}</p>
                 )}
 
-                {HOME_MENU_COOKIES.sections.map((sec) => {
+                {HOME_MENU_COOKIES.sections.map((sec, idx) => {
                   const catPriceLabel = sec.categoryPriceUsd
                     ? currencyMode === 'USD'
                       ? `$${sec.categoryPriceUsd}`
@@ -405,6 +405,7 @@ export default function App() {
                     : null;
                   return (
                   <React.Fragment key={sec.title}>
+                    {idx > 0 && <hr className="menu-sec-divider" aria-hidden="true" />}
                     <h3 className={`cat${sec.categoryBadge ? ' has-badge' : ''}`}>
                       <span>
                         {sec.title}
@@ -414,6 +415,7 @@ export default function App() {
                         <span className="cat-badge-brown">{sec.categoryBadge}</span>
                       )}
                     </h3>
+                    {sec.subtitle && <p className="cat-sub">{sec.subtitle}</p>}
                     {sec.showWeeklyBadge && (
                       <div className="weekly-edition-wrap" style={{ marginTop: '10px' }}>
                         <span className="weekly-edition-badge">{WEEKLY_EDITION_LABEL}</span>
